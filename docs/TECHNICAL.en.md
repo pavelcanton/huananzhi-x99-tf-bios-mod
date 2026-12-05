@@ -1,8 +1,14 @@
+<div align="center">
+
 # Technical Reference & Verification Audit — Huananzhi X99-TF BIOS v2.4
 
-[🇷🇺 Русский](TECHNICAL.md) | **🇬🇧 English** | [← Back to README](../README.en.md)
+[🇷🇺 Русский](TECHNICAL.md) · **🇬🇧 English** · [← Back to README](../README.en.md)
 
-This document holds the full engineering reference for **HUANANZHI X99-TF (`GHX99015`) Modded BIOS Pack v2.4**: [architecture & binary patches](#1-firmware-architecture--binary-patches), [settings map](#complete-02performanceoc-vs-01safestock-settings-map), [IFR & firmware NO-OPs](#ifr-menu-notes--firmware-no-ops), [script hardening](#script-hardening-details-flashbat--enablerebarwindows), [10/10 verification](#independent-v24-verification-1010-pass--c-uefitool-ne-alpha-76), and [full changelog](#full-release-changelog-v20--v24).
+[Architecture](#1-firmware-architecture--binary-patches) · [Settings Map](#complete-02performanceoc-vs-01safestock-settings-map) · [IFR & NO-OPs](#ifr-menu-notes--firmware-no-ops) · [Script Hardening](#script-hardening-details-flashbat--enablerebarwindows) · [10/10 Verification](#independent-v24-verification-1010-pass--c-uefitool-ne-alpha-76) · [Changelog v2.0–v2.4](#full-release-changelog-v20--v24)
+
+</div>
+
+This document holds the full engineering specification for **HUANANZHI X99-TF (`GHX99015`) Modded BIOS Pack v2.4**. Experimental Tier-2 knobs carrying POST/USB/TPM/memory risks are intentionally excluded for reliability.
 
 ---
 

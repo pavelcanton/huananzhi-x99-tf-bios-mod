@@ -1,17 +1,34 @@
-# Huananzhi X99-TF — Modded BIOS Pack v2.4 (GHX99015)
+<div align="center">
 
-[🇷🇺 Русский](README.md) | **🇬🇧 English** | [⚙️ Technical Reference & Audit](docs/TECHNICAL.en.md)
+# Huananzhi X99-TF — Modded BIOS Pack v2.4
 
-Ready-to-flash **v2.4** firmware pack for the **HUANANZHI X99-TF** motherboard based on [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) (`GHX99015`, 2020-05-25).
+**Ready-to-flash firmware pack for HUANANZHI X99-TF (`GHX99015`, [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) 2020-05-25 base)**
 
-What you get out of the box:
+<p>
+  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4 Latest"></a>
+  <a href="docs/TECHNICAL.en.md"><img src="https://img.shields.io/badge/Audit-10%2F10_PASS-22c55e?style=for-the-badge" alt="Audit 10/10 PASS"></a>
+  <a href="#verification--key-transparency"><img src="https://img.shields.io/badge/Secure_Boot-2011%2B2023_%E2%80%A2_0_PKfail-3b82f6?style=for-the-badge" alt="Secure Boot 2011+2023 0 PKfail"></a>
+  <a href="#choosing-a-build"><img src="https://img.shields.io/badge/Features-TPM_2.0_%2B_ReBAR-6366f1?style=for-the-badge" alt="TPM 2.0 + ReBAR"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License"></a>
+</p>
+
+[🇷🇺 Русский](README.md) · **🇬🇧 English** · [⚙️ Technical Reference & Audit](docs/TECHNICAL.en.md) · [⬇️ Download ZIP (v2.4)](../../releases/latest)
+
+[What's New](#whats-new-in-v24) · [Choosing a Build](#choosing-a-build) · [Checklist](#pre-flash-checklist-mandatory-prerequisites) · [How to Flash](#how-to-flash) · [Post-Flash](#post-flash-steps) · [BIOS Tuning](#bios-tuning-guide) · [TPM 2.0](#tpm-20-module) · [Troubleshooting](#troubleshooting) · [Checksums & Keys](#verification--key-transparency)
+
+</div>
+
+---
+
+### What You Get Out of the Box
+
 * **Xeon E5 v3 Turbo Boost Unlock** plus **live CPU undervolting and Ring/Uncore frequency lock directly in BIOS Setup** — every change persists reliably via `F10`.
 * **Clean Secure Boot (Microsoft 2011 + 2023 CAs + March 2026 `dbx` revocations)** completely free of the compromised `PKfail` test key, plus ready-to-flash **TPM 2.0** and **Resizable BAR** builds.
-* **Quiet, predictable CPU fan control** (fixes the forced 100% fan ramp at 70 °C and fan curve reset after S3 sleep).
-* **Guaranteed safe recovery:** clearing CMOS via `JCMOS` always restores the ultra-stable `Safe Stock` baseline.
+* **Quiet, predictable CPU fan control** — fixes the forced 100% fan ramp at 70 °C and fan curve reset after S3 sleep.
+* **Guaranteed safe recovery:** clearing CMOS via `JCMOS` always restores the ultra-stable `01_Safe_Stock` baseline.
 
 > [!TIP]
-> **Download everything in one archive:** [Releases page](../../releases/latest) → `X99TF_GHX99015_BIOS_Pack_v2.4.zip`.
+> **Download everything in one archive:** [Releases page](../../releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.zip`**.
 > Looking for register offsets, binary patches, `Capstone`/`IFR` verification details, and full `v2.0–v2.4` changelog? See [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
 
 > [!CAUTION]
@@ -24,6 +41,7 @@ What you get out of the box:
 ## What's New in v2.4
 
 **5 live-proven hardware optimizations** have been promoted into **`02_Performance_OC`** (`01_Safe_Stock` and Clear CMOS rollback remain conservative):
+
 1. **Direct interrupt delivery (`APIC Physical Mode`)** — lower interrupt routing overhead.
 2. **Smart USB 3.0 handoff (`xHCI Mode = Smart Auto`)** — faster, cleaner USB initialization without conflicting with power optimizations.
 3. **Hidden Turbo cap removed (`PERF_P_LIMIT = Disabled`)** — prevents internal P-state ceiling throttling.
@@ -54,9 +72,9 @@ Folder layout: **`<profile>/<mode>/`**, each containing two binaries:
 
 | Subfolder | Boot Mode | Above 4G / ReBAR | Secure Boot (2011+2023) | TPM 2.0 | Use Case |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`1_Legacy`** | CSM (Legacy) | OFF | OFF | OFF | MBR Windows installs, older GPUs without UEFI GOP |
-| **`2_UEFI_SB`** | Pure UEFI | ON | ON | OFF | GPT Windows 10/11 without a hardware TPM module |
-| **`3_UEFI_SB_TPM`** | Pure UEFI | ON | ON | ON | Windows 11 with TPM 2.0 module, anti-cheats (Vanguard, FACEIT) |
+| **`1_Legacy`** | CSM (Legacy) | — | — | — | MBR Windows installs, older GPUs without UEFI GOP |
+| **`2_UEFI_SB`** | Pure UEFI | ✅ | ✅ | — | GPT Windows 10/11 without a hardware TPM module |
+| **`3_UEFI_SB_TPM`** | Pure UEFI | ✅ | ✅ | ✅ | Windows 11 with TPM 2.0 module, anti-cheats (Vanguard, FACEIT) |
 
 > [!IMPORTANT]
 > Secure Boot and TPM menus are **hidden** in this BIOS — choose your desired boot mode when flashing.
@@ -111,21 +129,24 @@ Dump and save your original 16 MB SPI chip first, then write **`*_16MB_CH341A.bi
 
 ### 1. Enable Xeon E5 v3 Turbo Boost Unlock in Windows
 
-Windows loads a microcode update by default that disables Turbo Boost Unlock. **On Windows 11, confirm Core Isolation (VBS / HVCI) is disabled BEFORE renaming the file.** Run as Administrator:
+Windows loads a microcode update by default that disables Turbo Boost Unlock. **On Windows 11, confirm Core Isolation (VBS / HVCI) is disabled BEFORE renaming the file.** Run in elevated PowerShell:
 
-**PowerShell:**
 ```powershell
 takeown /f "C:\Windows\System32\mcupdate_GenuineIntel.dll"
 icacls "C:\Windows\System32\mcupdate_GenuineIntel.dll" /grant "*S-1-5-32-544:F"
 Rename-Item "C:\Windows\System32\mcupdate_GenuineIntel.dll" "mcupdate_GenuineIntel.dll.bak"
 ```
 
-**Or `cmd`:**
+<details>
+<summary>Alternative for <code>cmd</code> (Administrator)</summary>
+
 ```bat
 takeown /f C:\Windows\System32\mcupdate_GenuineIntel.dll
 icacls C:\Windows\System32\mcupdate_GenuineIntel.dll /grant *S-1-5-32-544:F
 ren C:\Windows\System32\mcupdate_GenuineIntel.dll mcupdate_GenuineIntel.dll.bak
 ```
+
+</details>
 
 Reboot. Major Windows updates as well as **`sfc /scannow`** and **`DISM /Online /Cleanup-Image /RestoreHealth`** restore this file — simply rename it again afterward. On Linux, skip `intel-ucode` (or pass `dis_ucode_ldr`).
 
@@ -144,7 +165,9 @@ If you flashed **`1_Legacy`** and later migrated to GPT/UEFI, follow this 2-rebo
 
 ### 3. Verify Secure Boot (`2_UEFI_SB` & `3_UEFI_SB_TPM`)
 
-Run in elevated PowerShell:
+<details>
+<summary>Verification snippet for elevated PowerShell</summary>
+
 ```powershell
 Confirm-SecureBootUEFI
 $pk  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name PK).Bytes)
@@ -161,6 +184,8 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 }
 ```
 Expected: `Confirm-SecureBootUEFI = True`, `AMI_Test_PK = False`, all `*_2023 = True`, `Community_PK = True`, `DBX_Bytes = 21292`.
+
+</details>
 
 ---
 
@@ -242,3 +267,7 @@ All **6 builds (12 binaries)** pass a 10-stage independent offline verifier plus
 ## License
 
 Built and audited by **pavelcanton**. Scripts and documentation are **MIT**-licensed (see [`LICENSE`](LICENSE)). Firmware modules, Intel ME, microcodes, and Intel FPT (`tools/`) belong to their respective copyright holders. Provided as is; flash at your own risk.
+
+<div align="center">
+  <sub><a href="#huananzhi-x99-tf--modded-bios-pack-v24">↑ Back to Top</a> · <a href="docs/TECHNICAL.en.md">Technical Reference</a> · <a href="README.md">Русская версия</a></sub>
+</div>

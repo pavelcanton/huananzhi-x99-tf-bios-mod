@@ -1,18 +1,35 @@
-# Huananzhi X99-TF — модифицированный BIOS v2.4 (GHX99015)
+<div align="center">
 
-**🇷🇺 Русский** | [🇬🇧 English](README.en.md) | [⚙️ Техническая документация и аудит](docs/TECHNICAL.md)
+# Huananzhi X99-TF — модифицированный BIOS v2.4
 
-Готовый пакет прошивок **v2.4** для материнской платы **HUANANZHI X99-TF** на базе [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) (`GHX99015`, 25.05.2020).
+**Готовый пакет прошивок для HUANANZHI X99-TF (`GHX99015`, база [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) от 25.05.2020)**
 
-Что вы получаете сразу после прошивки:
+<p>
+  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4 Latest"></a>
+  <a href="docs/TECHNICAL.md"><img src="https://img.shields.io/badge/Audit-10%2F10_PASS-22c55e?style=for-the-badge" alt="Audit 10/10 PASS"></a>
+  <a href="#проверка-качества-и-ключи-безопасности"><img src="https://img.shields.io/badge/Secure_Boot-2011%2B2023_%E2%80%A2_0_PKfail-3b82f6?style=for-the-badge" alt="Secure Boot 2011+2023 0 PKfail"></a>
+  <a href="#какую-сборку-выбрать"><img src="https://img.shields.io/badge/Features-TPM_2.0_%2B_ReBAR-6366f1?style=for-the-badge" alt="TPM 2.0 + ReBAR"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License"></a>
+</p>
+
+**🇷🇺 Русский** · [🇬🇧 English](README.en.md) · [⚙️ Техническая документация и аудит](docs/TECHNICAL.md) · [⬇️ Скачать ZIP (v2.4)](../../releases/latest)
+
+[Новинки v2.4](#что-нового-в-v24) · [Выбор сборки](#какую-сборку-выбрать) · [Чек-лист](#подготовка-перед-прошивкой-обязательный-чек-лист) · [Прошивка](#как-прошить) · [После прошивки](#что-сделать-после-прошивки) · [Тюнинг BIOS](#настройка-и-разгон-в-bios) · [TPM 2.0](#модуль-tpm-20) · [Проблемы](#если-что-то-пошло-не-так) · [Ключи и SHA-256](#проверка-качества-и-ключи-безопасности)
+
+</div>
+
+---
+
+### Что вы получаете сразу после прошивки
+
 * **Анлок Turbo Boost** для Xeon E5 v3 и **живой андервольт + фиксацию частоты Ring/Uncore прямо в меню BIOS** — все изменения реально сохраняются по `F10`.
-* **Чистый Secure Boot (ключи Microsoft 2011 + 2023 + свежий список отзывов `dbx` 2026)** без уязвимого тестового ключа `PKfail`, плюс готовые сборки с **TPM 2.0** и **Resizable BAR**.
-* **Тихий и предсказуемый вентилятор CPU** (исправлен скачок до 100% на 70 °C и сброс кривой после сна S3).
-* **Гарантированный безопасный откат:** сброс CMOS перемычкой `JCMOS` всегда возвращает стабильный профиль `Safe Stock`.
+* **Чистый Secure Boot (ключи Microsoft 2011 + 2023 + список отзывов `dbx` 2026)** без уязвимого тестового ключа `PKfail`, плюс готовые сборки с **TPM 2.0** и **Resizable BAR**.
+* **Тихий и предсказуемый вентилятор CPU** — исправлен скачок до 100% на 70 °C и сброс кривой после сна S3.
+* **Гарантированный безопасный откат:** сброс CMOS перемычкой `JCMOS` всегда возвращает стабильный профиль `01_Safe_Stock`.
 
 > [!TIP]
-> **Скачать всё одним архивом:** [страница Releases](../../releases/latest) → `X99TF_GHX99015_BIOS_Pack_v2.4.zip`.
-> Для инженеров: адреса регистров, карта бинарных патчей, разбор `Capstone`/`IFR` и полная история версий `v2.0–v2.4` вынесены в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
+> **Скачать всё одним архивом:** [страница Releases](../../releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.zip`**.
+> Нужны точные адреса регистров, бинарные патчи, аудит `Capstone`/`IFR` и история версий `v2.0–v2.4`? Всё собрано в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
 
 > [!CAUTION]
 > **Только для HUANANZHI X99-TF (`GHX99014` / `GHX99015`)!** Не шейте на другие платы X99 (`X99-TF-Q`, `MAX`, `SE`, `Gaming`, Machinist, Kllisre, Qiyida и т.д.) — высокий риск «кирпича» с восстановлением только программатором.
@@ -24,6 +41,7 @@
 ## Что нового в v2.4
 
 В профиль **`02_Performance_OC`** добавлены **5 проверенных на живом железе оптимизаций** (`01_Safe_Stock` и откат по Clear CMOS остаются максимально консервативными):
+
 1. **Прямая маршрутизация прерываний (`APIC Physical Mode`)** — меньше накладных расходов при обработке IRQ.
 2. **Умная инициализация USB 3.0 (`xHCI Mode = Smart Auto`)** — быстрый и стабильный старт USB-портов без конфликта с оптимизациями питания.
 3. **Снято скрытое ограничение Turbo (`PERF_P_LIMIT = Disabled`)** — процессор не режет частоты по внутреннему P-state лимиту.
@@ -54,9 +72,9 @@
 
 | Подпапка | Загрузка | Above 4G / ReBAR | Secure Boot (2011+2023) | TPM 2.0 | Когда выбирать |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`1_Legacy`** | CSM (Legacy) | выкл. | выкл. | выкл. | Windows на диске MBR, старая видеокарта без UEFI GOP |
-| **`2_UEFI_SB`** | чистый UEFI | вкл. | вкл. | выкл. | Windows 10/11 на диске GPT без аппаратного модуля TPM |
-| **`3_UEFI_SB_TPM`** | чистый UEFI | вкл. | вкл. | вкл. | Windows 11 с модулем TPM 2.0, античиты (Vanguard, FACEIT) |
+| **`1_Legacy`** | CSM (Legacy) | — | — | — | Windows на диске MBR, старая видеокарта без UEFI GOP |
+| **`2_UEFI_SB`** | чистый UEFI | ✅ | ✅ | — | Windows 10/11 на диске GPT без аппаратного модуля TPM |
+| **`3_UEFI_SB_TPM`** | чистый UEFI | ✅ | ✅ | ✅ | Windows 11 с модулем TPM 2.0, античиты (Vanguard, FACEIT) |
 
 > [!IMPORTANT]
 > Меню Secure Boot и TPM в этом BIOS **скрыты** — нужный режим выбирается при прошивке.
@@ -111,21 +129,24 @@ mbr2gpt /convert /disk:0 /allowFullOS
 
 ### 1. Включить анлок Turbo Boost в Windows (для Xeon E5 v3)
 
-Windows по умолчанию сама подгружает обновлённый микрокод, который отключает анлок. **На Windows 11 убедитесь, что Изоляция ядра (VBS / HVCI) выключена ДО переименования файла.** Выполните от администратора:
+Windows по умолчанию сама подгружает обновлённый микрокод, который отключает анлок. **На Windows 11 убедитесь, что Изоляция ядра (VBS / HVCI) выключена ДО переименования файла.** Выполните в PowerShell **от администратора**:
 
-**PowerShell:**
 ```powershell
 takeown /f "C:\Windows\System32\mcupdate_GenuineIntel.dll"
 icacls "C:\Windows\System32\mcupdate_GenuineIntel.dll" /grant "*S-1-5-32-544:F"
 Rename-Item "C:\Windows\System32\mcupdate_GenuineIntel.dll" "mcupdate_GenuineIntel.dll.bak"
 ```
 
-**Или `cmd`:**
+<details>
+<summary>Вариант для <code>cmd</code> (от администратора)</summary>
+
 ```bat
 takeown /f C:\Windows\System32\mcupdate_GenuineIntel.dll
 icacls C:\Windows\System32\mcupdate_GenuineIntel.dll /grant *S-1-5-32-544:F
 ren C:\Windows\System32\mcupdate_GenuineIntel.dll mcupdate_GenuineIntel.dll.bak
 ```
+
+</details>
 
 Перезагрузите ПК. Крупные обновления Windows, а также команды **`sfc /scannow`** и **`DISM /Online /Cleanup-Image /RestoreHealth`** восстанавливают этот файл — после них просто повторите переименование. В Linux отключите загрузку `intel-ucode` (или добавьте `dis_ucode_ldr`).
 
@@ -144,7 +165,9 @@ ren C:\Windows\System32\mcupdate_GenuineIntel.dll mcupdate_GenuineIntel.dll.bak
 
 ### 3. Проверка Secure Boot (для `2_UEFI_SB` и `3_UEFI_SB_TPM`)
 
-Выполните в PowerShell **от администратора**:
+<details>
+<summary>Команда проверки в PowerShell (от администратора)</summary>
+
 ```powershell
 Confirm-SecureBootUEFI
 $pk  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name PK).Bytes)
@@ -161,6 +184,8 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 }
 ```
 Ожидаемо: `Confirm-SecureBootUEFI = True`, `AMI_Test_PK = False`, все флаги `*_2023 = True`, `Community_PK = True`, `DBX_Bytes = 21292`.
+
+</details>
 
 ---
 
@@ -242,3 +267,7 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 ## Лицензия
 
 Сборка и аудит: **pavelcanton**. Скрипты и документация распространяются по лицензии **MIT** (см. [`LICENSE`](LICENSE)). Модули прошивки, Intel ME, микрокоды и утилита Intel FPT (`tools/`) принадлежат их правообладателям. Прошивайте на свой страх и риск.
+
+<div align="center">
+  <sub><a href="#huananzhi-x99-tf--модифицированный-bios-v24">↑ Наверх</a> · <a href="docs/TECHNICAL.md">Техническая документация</a> · <a href="README.en.md">English Version</a></sub>
+</div>
