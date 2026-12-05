@@ -19,7 +19,7 @@ set "WORK_DIR_TRIM=%WORK_DIR%"
 if "%WORK_DIR_TRIM:~-1%"=="\" set "WORK_DIR_TRIM=%WORK_DIR_TRIM:~0,-1%"
 
 echo ============================================================================
-echo   HUANANZHI X99-TF (GHX99015) - Modded BIOS v2.3 Flasher (Intel FPT)
+echo   HUANANZHI X99-TF (GHX99015) - Modded BIOS v2.4 Flasher (Intel FPT)
 echo ============================================================================
 echo.
 
@@ -71,7 +71,7 @@ for /f "usebackq delims=" %%L in (`call "%PS_EXE%" -NoProfile -InputFormat None 
 if not defined BL_STATE set "BL_STATE=UNKNOWN"
 call :warn_bitlocker
 
-echo Выберите стартовый профиль ^(в v2.3 андервольт, Ring, ядра, ОЗУ, MRRS и лимиты
+echo Выберите стартовый профиль ^(в v2.4 андервольт, Ring, ядра, ОЗУ, MRRS и лимиты
 echo можно в любой момент менять прямо в меню BIOS с сохранением по F10^):
 echo Select starting profile ^(all OC/RAM/MRRS knobs remain live-editable via F10^):
 echo.
@@ -80,8 +80,9 @@ echo                         ^(максимальная стабильность
 echo                         ^(max stability; best choice for Xeon E5 v4^)
 echo   [2] Performance OC  - -50/-40 mV, лок Ring на макс., C-States OFF, IMC,
 echo                         MRRS 2048 B, PCH Clock Gating OFF, USB Precondition, MemTest OFF,
-echo                         v2.3 B1: EET OFF ^(0x13A9^), ALT_EPB Perf ^(0x160B^), Pwr/Perf Sw OFF,
-echo                         PkgC Lat Neg OFF, DRAM VR Phase Shed OFF, USB BTCG OFF, Port 60/64 OFF
+echo                         EET OFF ^(0x13A9^), ALT_EPB Perf, Pwr/Perf Sw OFF, PkgC Lat Neg OFF,
+echo                         DRAM VR Phase Shed OFF, USB BTCG OFF, Port 60/64 OFF,
+echo                         v2.4: APIC Phys, xHCI Smart Auto, PERF_P_LIMIT OFF, Workload I/O, FIVR Eff OFF
 echo                         ^(РЕКОМЕНДУЕТСЯ для Xeon E5 v3; ОЗУ и tREFI в Auto;
 echo                          Clear CMOS откатывает в Safe Stock — при откате EET 0x13A9 нужен
 echo                          полный холодный AC-цикл с обесточиванием БП на 10 сек!^)
@@ -112,7 +113,7 @@ goto :pick_mode
 :prof2
 set "PDIR=02_Performance_OC"
 set "PTAG=PerfOC"
-set "PDESC=Performance OC v2.3 (-50/-40 mV, Ring Lock, C-States OFF, MRRS 2048B, V4.7 B1: EET/PwrPerf/LatNeg/PhaseShed/BTCG/Port6064 OFF, ALT_EPB=Perf)"
+set "PDESC=Performance OC v2.4 (-50/-40 mV, Ring Lock, C-States OFF, MRRS 2048B, V4.7+V4.8: EET/PwrPerf/LatNeg/PhaseShed/BTCG/Port6064/PERF_P_LIMIT/FIVR-Eff OFF, APIC Phys, xHCI Smart Auto, Workload I/O, ALT_EPB=Perf)"
 goto :pick_mode
 
 :pick_mode
