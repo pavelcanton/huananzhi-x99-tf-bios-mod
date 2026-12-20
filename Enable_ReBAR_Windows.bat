@@ -191,6 +191,8 @@ if defined _REST (
     if not "!_REST:?=!"=="!_REST!" set "_NEED_SCAN=1"
     if not "!_REST:&=!"=="!_REST!" set "_NEED_SCAN=1"
     if not "!_REST:|=!"=="!_REST!" set "_NEED_SCAN=1"
+    if not "!_REST:>=!"=="!_REST!" set "_NEED_SCAN=1"
+    if not "!_REST:<=!"=="!_REST!" set "_NEED_SCAN=1"
     if "!_NEED_SCAN!"=="0" (
         set "_ARGS=!_REST!"
     ) else (
@@ -475,7 +477,7 @@ set "_SU=!%~1!"
 set "%~2="
 set "%~3="
 if not defined _SU exit /b 0
-if "!_SU:&=!"=="!_SU!" if "!_SU:|=!"=="!_SU!" if "!_SU:?=!"=="!_SU!" (
+if "!_SU:&=!"=="!_SU!" if "!_SU:|=!"=="!_SU!" if "!_SU:?=!"=="!_SU!" if "!_SU:>=!"=="!_SU!" if "!_SU:<=!"=="!_SU!" (
     if "!_SU: =!"=="!_SU!" (
         set "%~2=!_SU!"
         exit /b 0
@@ -496,6 +498,8 @@ set "_SUCH=!_SUS:~0,1!"
 if "!_SUCH!"==" " goto :su_done
 if "!_SUCH!"=="&" goto :su_done
 if "!_SUCH!"=="|" goto :su_done
+if "!_SUCH!"==">" goto :su_done
+if "!_SUCH!"=="<" goto :su_done
 if "!_SUCH!"=="?" goto :su_done
 set /a "_SUN+=1"
 set "_SUS=!_SUS:~1!"
@@ -541,21 +545,50 @@ set "_SR=!%~1!"
 set "%~2="
 set "%~3=0"
 set "_SRQ=0"
+set "_SR_ESC=0"
+set "_SR_PREV= "
 set "_SRN=0"
 set "_SRS=!_SR!"
 :sr_loop
 if not defined _SRS goto :sr_done
 set "_SRCH=!_SRS:~0,1!"
+if "!_SR_ESC!"=="1" (
+    set "_SR_ESC=0"
+    set "_SR_PREV=!_SRCH!"
+    set /a "_SRN+=1"
+    set "_SRS=!_SRS:~1!"
+    goto :sr_loop
+)
 if "!_SRCH!"=="?" (
     if "!_SRQ!"=="0" (set "_SRQ=1") else (set "_SRQ=0")
+    set "_SR_PREV=?"
     set /a "_SRN+=1"
     set "_SRS=!_SRS:~1!"
     goto :sr_loop
 )
 if "!_SRQ!"=="0" (
-    if "!_SRS:~0,2!"=="&&" goto :sr_done
-    if "!_SRS:~0,2!"=="||" goto :sr_done
+    if "!_SRCH!"=="^" (
+        set "_SR_ESC=1"
+        set "_SR_PREV=^"
+        set /a "_SRN+=1"
+        set "_SRS=!_SRS:~1!"
+        goto :sr_loop
+    )
+    if "!_SRCH!"=="&" goto :sr_done
+    if "!_SRCH!"=="|" goto :sr_done
+    if "!_SRCH!"==">" goto :sr_done
+    if "!_SRCH!"=="<" goto :sr_done
+    if "!_SR_PREV!"==" " (
+        set "_SRNXT=!_SRS:~1,1!"
+        if "!_SRNXT!"==">" (
+            for %%D in (0 1 2 3 4 5 6 7 8 9) do if "!_SRCH!"=="%%D" goto :sr_done
+        )
+        if "!_SRNXT!"=="<" (
+            for %%D in (0 1 2 3 4 5 6 7 8 9) do if "!_SRCH!"=="%%D" goto :sr_done
+        )
+    )
 )
+set "_SR_PREV=!_SRCH!"
 set /a "_SRN+=1"
 set "_SRS=!_SRS:~1!"
 goto :sr_loop

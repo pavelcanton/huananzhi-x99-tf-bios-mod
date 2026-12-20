@@ -4,7 +4,7 @@
 
 **🇷🇺 Русский** · [🇬🇧 English](TECHNICAL.en.md) · [← Назад к README](../README.md)
 
-[Архитектура](#1-архитектура-прошивки-и-бинарные-патчи) · [Карта настроек](#полная-карта-настроек-02performanceoc-vs-01safestock) · [IFR и NO-OP](#пункты-ifr-no-op-и-особенности-платформы) · [Скрипты](#безопасность-скриптов-flashbat-и-enablerebarwindows) · [Верификация 10/10](#независимая-верификация-v24-1010-pass--c-uefitool-ne-alpha-76) · [История v2.0–v2.4](#полная-история-релизов-v20--v24)
+[Архитектура](#1-архитектура-прошивки-и-бинарные-патчи) · [Карта настроек](#полная-карта-настроек-02_performance_oc-vs-01_safe_stock) · [IFR и NO-OP](#пункты-ifr-no-op-и-особенности-платформы) · [Скрипты](#безопасность-скриптов-flashbat-enable_rebar_windows-и-verify_x99tf_windows) · [Верификация 10/10](#независимая-верификация-v24-1010-pass--c-uefitool-ne-alpha-76) · [История v2.0–v2.4.1](#полная-история-релизов-v20--v241) · [Первоисточники](#первоисточники-и-спецификации)
 
 </div>
 
@@ -74,10 +74,12 @@
 
 ---
 
-## Безопасность скриптов (`flash.bat` и `Enable_ReBAR_Windows`)
+## Безопасность скриптов (`flash.bat`, `Enable_ReBAR_Windows` и `Verify_X99TF_Windows`)
 
-* **`flash.bat` (v2.4, CRLF):** строгий SMBIOS-фильтр вендора `HUANANZHI` и варианта `X99-TF`/`GHX99014`/`GHX99015` (отклоняет `Q\d*`, `GAMING`, `MAX`, `SE`, `II`, `2.0`, `REV`, `V\d+` и клоны); проверка BitLocker на всех фиксированных дисках (`\A[A-Za-z]:\z`, fail-closed `UNKNOWN`); обязательный 8 МБ Windows-восстанавливаемый бэкап + 16 МБ дамп с `.sha256`; запрет прошивки без точного совпадения в `SHA256SUMS.txt` (`\A([0-9a-fA-F]{64})\s+\*(.+)\z`) и повторная TOCTOU-проверка размера/хеша перед записью; короткие относительные пути в `pushd tools` (исключает `Error 200`).
-* **`Enable_ReBAR_Windows.bat` / `.ps1` (CRLF):** `Set-StrictMode -Version Latest`, безопасный разбор аргументов в памяти без `%*`, `%~1` и временных файлов (строгий allowlist `-Action Enable|Disable|Status`), проверка `GetFirmwareType` (вместо `PEFirmwareType`) и 1-байтного контракта `ReBarDxe` (`DataSize = 1`), fail-closed при ошибках чтения NVRAM.
+* **`Verify_X99TF_Windows.bat` / `.ps1` (v2.4.1, CRLF, strictly read-only):** `Set-StrictMode -Version Latest`, безопасный парсер аргументов без `%*`/`%~1` (`!cmdcmdline!`), zero-mutation аудит PreFlash (SMBIOS, HVCI/Blocklist, BitLocker на всех фиксированных дисках, UEFI/GPT) и PostFlash (строгий разбор живых UEFI ESL `PK`/`KEK`/`db`/`dbx`, включая `EFI_CERT_X509_SHA256` и fail-closed на битом `dbx`, проверка 2023 CA, `PKfail` по всем 4 хранилищам, TPM 2.0, микрокод `0x00`, и проверка Authenticode SHA-256 `ESP bootmgfw.efi` против живого `dbx`).
+
+* **`flash.bat` (v2.4, CRLF):** строгий allowlist SMBIOS вендора `HUANANZHI` и точного токена `X99-TF`/`GHX99014`/`GHX99015` (отклоняет `Q\d*`, `GAMING`, `MAX`, `SE`, `II`, `2.0`, `REV`, `V\d+`, `D3`/`D4`/`F8`/`S`/`T8`/`DELUXE` и клоны); проверка BitLocker на всех фиксированных дисках (`\A[A-Za-z]:\z`, fail-closed `ON`/`UNKNOWN` с обязательным подтверждением `BITLOCKER_OK`); режим `[0]` / `/check` («Только диагностика и бэкап» со статически недостижимым `:step3_flash`); обязательный 8 МБ Windows-восстанавливаемый бэкап с проверкой сигнатур `_FVH` (`0x28` и `0x090028`), невырожденности и `.sha256` + 16 МБ дамп; запрет прошивки без точного совпадения в `SHA256SUMS.txt` (`\A([0-9a-fA-F]{64})\s+\*(.+)\z`) и повторная TOCTOU-проверка размера/хеша перед записью; совместимая с PowerShell 5.1 команда отката (`RESTORE_CMD` без `&&`, с `-bios -verify`); короткие относительные пути в `pushd tools` (исключает `Error 200`).
+* **`Enable_ReBAR_Windows.bat` / `.ps1` (CRLF):** `Set-StrictMode -Version Latest`, безопасный разбор аргументов без `%*` и `%~1` — основной путь разбирает `!cmdcmdline!` в памяти (строгий allowlist `-Action Enable|Disable|Status|Check` с остановкой на неэкранированных `&`, `|`, `>`, `<`), а резервный позиционный путь `:parse_positional` для интерактивного `cmd.exe` и вложенного `call` использует `SearchPath` по одноразовому каталогу-сентинелу `%TEMP%\x99rebar_<hex>` со 128-битным CSPRNG-именем (проверка reparse-point, немедленное удаление сразу после сопоставления); проверка `GetFirmwareType` (вместо `PEFirmwareType`) и 1-байтного контракта `ReBarDxe` (`DataSize = 1`), fail-closed при ошибках чтения NVRAM.
 
 ---
 
@@ -93,12 +95,22 @@
 
 ---
 
-## Полная история релизов (`v2.0 – v2.4`)
+## Полная история релизов (`v2.0 – v2.4.1`)
 
+* **v2.4.1:** (все 12 образов BIOS байт-в-байт == `v2.4`, тот же Community PK) добавлен автономный read-only верификатор `Verify_X99TF_Windows.bat`/`.ps1` (PreFlash + PostFlash Secure Boot 2023 CA / `PKfail` / `bootmgfw.efi` `dbx`), добавлен режим `[0]` / `/check` и усиленные проверки SMBIOS/BitLocker в `flash.bat`, усилен `Enable_ReBAR_Windows.bat`, добавлено MIT-уведомление `xCuri0/ReBarUEFI` в `LICENSE`, добавлена таблица быстрого выбора сборки за 3 вопроса (`30` файлов в детерминированном ZIP).
 * **v2.4:** в `02_Performance_OC` добавлены 5 проверенных на живом железе настроек `V4.8` (`0x00AE=1`, `0x010F=3`, `0x133F=0`, `0x160A=2`, `0x1691=0` при `0x1690=1`); добавлена проверка `V4.8` Capstone-потребителей в `verify_github_release_v2.py`; документация разделена на лёгкий пользовательский `README` и инженерный `docs/TECHNICAL*.md`; обновлён `flash.bat` (`v2.4`), свежие `docs/v24_*.png` и новый одноразовый Community PK (`28` файлов в ZIP).
-* **v2.3:** в `02_Performance_OC` добавлены 7 универсальных настроек `V4.7` Group B1 (`0x13A9=1` EET Off с холодным AC-циклом, `0x160B=0` ALT_EPB, `0x13A0=0`, `0x139D=1`, `0x1287=0`, `0x012B=0`, `UsbSupport[0x07]=0`); усилены `flash.bat` (`\A[A-Za-z]:\z`, BitLocker на всех фиксированных дисках, двойной 8+16 МБ бэкап + `.sha256`) и `Enable_ReBAR_Windows.bat` (безопасный парсер аргументов без `%*` и временных файлов); добавлена 10-я ступень верификации (ZIP-паритет + C++ `UEFIExtract`).
+* **v2.3:** в `02_Performance_OC` добавлены 7 универсальных настроек `V4.7` Group B1 (`0x13A9=1` EET Off с холодным AC-циклом, `0x160B=0` ALT_EPB, `0x13A0=0`, `0x139D=1`, `0x1287=0`, `0x012B=0`, `UsbSupport[0x07]=0`); усилены `flash.bat` (`\A[A-Za-z]:\z`, BitLocker на всех фиксированных дисках, двойной 8+16 МБ бэкап + `.sha256`) и `Enable_ReBAR_Windows.bat` (безопасный парсер аргументов без `%*`/`%~1` через `!cmdcmdline!` и резервный 128-битный CSPRNG-сентинел `%TEMP%\x99rebar_<hex>` в `:parse_positional`); добавлена 10-я ступень верификации (ZIP-паритет + C++ `UEFIExtract`).
 * **v2.2:** открыт пункт `Maximum Read Request` в `PCI Express Settings`; в `02_Performance_OC` добавлены `MRRS = 2048 B`, `PCH PCIE Clock Gating = Disable`, `USB Precondition = Enable`, `MemTest = Disable`; в обоих профилях включён `Demand Scrub = Enable` (`0x11C5=1`); усилены `flash.bat` и `Enable_ReBAR_Windows.ps1`.
 * **v2.1.2:** (образы байт-в-байт == `v2.1`) усилена безопасность `Enable_ReBAR_Windows.bat`/`.ps1` и `flash.bat`, вынесен полноценный английский `README.en.md`.
 * **v2.1.1:** (образы байт-в-байт == `v2.1`) 1-байтный контракт `ReBarDxe`, 2-перезагрузочная инструкция Legacy → UEFI, фиксы `chcp`/SHA-256 сообщений в `flash.bat`.
 * **v2.1:** исправлен `GUID_STD_DEFAULTS` (`4599D26F-...`, устранение Bank Swap при первом старте `02_Performance_OC`), возвращён `MSR Lock Control = Enable` (`0x0075 = 1`, фикс `Intel VT-x`), короткие относительные пути FPT в `flash.bat`.
 * **v2.0:** переход на матрицу `2 профиля × 3 режима`, `NalexOverclock V4.2`, фикс `NvramDxe`/`NvramSmm` (`0x70 → 0x72`), `SmartFan V3 + S3 Fix` (`F217C2E9`), чистый Secure Boot 2011+2023 без `PKfail` и `dbx` 2026.
+
+---
+
+## Первоисточники и спецификации
+
+* **Независимый инспектор UEFI-образов:** [LongSoft/UEFITool (`UEFIExtract` / `UEFIFind` NE)](https://github.com/LongSoft/UEFITool)
+* **Ключи и ротация Secure Boot 2023 CA:** [Microsoft Learn — Windows Secure Boot Key Creation and Management](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-secure-boot-key-creation-and-management-guidance)
+* **Уязвимость `PKfail` (Binarly BRLY-2024-005):** [NVD — CVE-2024-8105](https://nvd.nist.gov/vuln/detail/CVE-2024-8105)
+* **Чипсет Intel C612 (X99-TF, без встроенного fTPM):** [Intel ARK — Intel C612 Chipset](https://www.intel.com/content/www/us/en/products/sku/81759/intel-c612-chipset/specifications.html)

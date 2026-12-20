@@ -1,20 +1,20 @@
 <div align="center">
 
-# Huananzhi X99-TF — модифицированный BIOS v2.4
+# Huananzhi X99-TF — модифицированный BIOS v2.4.1
 
 **Готовый пакет прошивок для HUANANZHI X99-TF (`GHX99015`, база [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) от 25.05.2020)**
 
 <p>
-  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4 Latest"></a>
+  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4.1_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4.1 Latest"></a>
   <a href="docs/TECHNICAL.md"><img src="https://img.shields.io/badge/Audit-10%2F10_PASS-22c55e?style=for-the-badge" alt="Audit 10/10 PASS"></a>
   <a href="#проверка-качества-и-ключи-безопасности"><img src="https://img.shields.io/badge/Secure_Boot-2011%2B2023_%E2%80%A2_0_PKfail-3b82f6?style=for-the-badge" alt="Secure Boot 2011+2023 0 PKfail"></a>
   <a href="#какую-сборку-выбрать"><img src="https://img.shields.io/badge/Features-TPM_2.0_%2B_ReBAR-6366f1?style=for-the-badge" alt="TPM 2.0 + ReBAR"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License"></a>
 </p>
 
-**🇷🇺 Русский** · [🇬🇧 English](README.en.md) · [⚙️ Техническая документация и аудит](docs/TECHNICAL.md) · [⬇️ Скачать ZIP (v2.4)](../../releases/latest)
+**🇷🇺 Русский** · [🇬🇧 English](README.en.md) · [⚙️ Техническая документация и аудит](docs/TECHNICAL.md) · [⬇️ Скачать ZIP (v2.4.1)](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest)
 
-[Новинки v2.4](#что-нового-в-v24) · [Выбор сборки](#какую-сборку-выбрать) · [Чек-лист](#подготовка-перед-прошивкой-обязательный-чек-лист) · [Прошивка](#как-прошить) · [После прошивки](#что-сделать-после-прошивки) · [Тюнинг BIOS](#настройка-и-разгон-в-bios) · [TPM 2.0](#модуль-tpm-20) · [Проблемы](#если-что-то-пошло-не-так) · [Ключи и SHA-256](#проверка-качества-и-ключи-безопасности)
+[Новинки v2.4.1](#что-нового-в-v24--v241) · [Выбор сборки](#какую-сборку-выбрать) · [Чек-лист](#подготовка-перед-прошивкой-обязательный-чек-лист) · [Прошивка](#как-прошить) · [После прошивки](#что-сделать-после-прошивки) · [Тюнинг BIOS](#настройка-и-разгон-в-bios) · [TPM 2.0](#модуль-tpm-20) · [Проблемы](#если-что-то-пошло-не-так) · [Ключи и SHA-256](#проверка-качества-и-ключи-безопасности)
 
 </div>
 
@@ -28,8 +28,8 @@
 * **Гарантированный безопасный откат:** сброс CMOS перемычкой `JCMOS` всегда возвращает стабильный профиль `01_Safe_Stock`.
 
 > [!TIP]
-> **Скачать всё одним архивом:** [страница Releases](../../releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.zip`**.
-> Нужны точные адреса регистров, бинарные патчи, аудит `Capstone`/`IFR` и история версий `v2.0–v2.4`? Всё собрано в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
+> **Скачать всё одним архивом:** [страница Releases](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`**.
+> Нужны точные адреса регистров, бинарные патчи, аудит `Capstone`/`IFR` и история версий `v2.0–v2.4.1`? Всё собрано в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
 
 > [!CAUTION]
 > **Только для HUANANZHI X99-TF (`GHX99014` / `GHX99015`)!** Не шейте на другие платы X99 (`X99-TF-Q`, `MAX`, `SE`, `Gaming`, Machinist, Kllisre, Qiyida и т.д.) — высокий риск «кирпича» с восстановлением только программатором.
@@ -38,9 +38,12 @@
 
 ---
 
-## Что нового в v2.4
+## Что нового в v2.4 / v2.4.1
 
-В профиль **`02_Performance_OC`** добавлены **5 проверенных на живом железе оптимизаций** (`01_Safe_Stock` и откат по Clear CMOS остаются максимально консервативными):
+* **Обновление утилит и безопасности `v2.4.1`** *(все 12 образов BIOS байт-в-байт идентичны `v2.4` — если вы уже прошили `v2.4`, перепрошиваться не нужно)*:
+  * Добавлен автономный read-only верификатор **`Verify_X99TF_Windows.bat`** (`.ps1`): до прошивки (`PreFlash`) проверяет SMBIOS, HVCI/Blocklist, BitLocker и UEFI/GPT; после прошивки (`PostFlash`) — живые ключи Secure Boot 2023 CA, отсутствие `PKfail`, TPM 2.0, микрокод `0x00` и проверку подписи `ESP bootmgfw.efi` по `dbx`.
+  * Усилен **`flash.bat`**: добавлен безопасный режим **`[0]` / `/check`** (только диагностика и снятие бэкапов без записи SPI), расширена защита SMBIOS от несовместимых плат и BitLocker на всех фиксированных дисках; усилен парсер `Enable_ReBAR_Windows.bat`, добавлено MIT-уведомление `xCuri0/ReBarUEFI` в [`LICENSE`](LICENSE) и быстрый выбор сборки за 3 вопроса.
+* **5 проверенных на живом железе оптимизаций BIOS `v2.4` в профиле `02_Performance_OC`** (`01_Safe_Stock` и откат по Clear CMOS остаются максимально консервативными):
 
 1. **Прямая маршрутизация прерываний (`APIC Physical Mode`)** — меньше накладных расходов при обработке IRQ.
 2. **Умная инициализация USB 3.0 (`xHCI Mode = Smart Auto`)** — быстрый и стабильный старт USB-портов без конфликта с оптимизациями питания.
@@ -58,6 +61,21 @@
 * `*_8MB_FPT.bin` — **для прошивки из Windows** через `flash.bat`;
 * `*_16MB_CH341A.bin` — **только для внешнего программатора** (чистый стоковый Flash Descriptor + Intel ME `9.1.37.1002` + BIOS).
 
+### Быстрый выбор за 3 вопроса
+
+1. **Какой у вас процессор?** Xeon E5 **v3** (Haswell-EP) → **`02_Performance_OC`**; Xeon E5 **v4** (Broadwell-EP) или максимальный сток → **`01_Safe_Stock`**.
+2. **Системный диск GPT и видеокарта поддерживает UEFI GOP?** Да → **`2_UEFI_SB`** или **`3_UEFI_SB_TPM`**; если диск MBR (и не планируете `mbr2gpt`) или старая видеокарта без GOP → **`1_Legacy`**.
+3. **Установлен ли физический 10-пиновый LPC-модуль TPM 2.0 в разъём `JLPC1`/`DEBUG1`?** *(На платформе Intel X99/C612 **нет встроенного fTPM**!)* Да → **`3_UEFI_SB_TPM`**; нет → **`2_UEFI_SB`**.
+
+| Сборка (`<профиль>/<режим>`) | CPU | Диск / Видеокарта | Secure Boot + ReBAR | Аппаратный LPC TPM 2.0 | Кому подходит |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **`01_Safe_Stock/1_Legacy`** | Xeon v4 / v3 (сток) | MBR / старая GPU | — | — | Максимально безопасный сток для MBR и видеокарт без GOP |
+| **`01_Safe_Stock/2_UEFI_SB`** | Xeon v4 / v3 (сток) | GPT + UEFI GOP | ✅ | — | Стабильный сток с UEFI, Secure Boot и ReBAR без модуля TPM |
+| **`01_Safe_Stock/3_UEFI_SB_TPM`** | Xeon v4 / v3 (сток) | GPT + UEFI GOP | ✅ | ✅ *(нужен LPC-модуль)* | Windows 11 + сток + физический модуль TPM 2.0 на `JLPC1` |
+| **`02_Performance_OC/1_Legacy`** | Xeon v3 (анлок + UV) | MBR / старая GPU | — | — | Разгон/андервольт Xeon v3 на MBR-диске или GPU без GOP |
+| **`02_Performance_OC/2_UEFI_SB`** | Xeon v3 (анлок + UV) | GPT + UEFI GOP | ✅ | — | **Популярный выбор для Xeon v3** без физического модуля TPM |
+| **`02_Performance_OC/3_UEFI_SB_TPM`** | Xeon v3 (анлок + UV) | GPT + UEFI GOP | ✅ | ✅ *(нужен LPC-модуль)* | **Максимум для Xeon v3 + Windows 11** с модулем TPM 2.0 и античитами |
+
 ### Шаг 1. Выберите стартовый профиль
 
 | Папка | Что включено сразу после прошивки | Кому подходит |
@@ -66,7 +84,7 @@
 | **`02_Performance_OC`** | Анлок Turbo Boost, безопасный андервольт **`−50 мВ Core / −40 мВ Ring`**, лок Ring на максимум CPU (авто-ограничение под модель v3), отключённые глубокие C-States, быстрый старт POST, расширенный буфер чтения PCIe (`2048 B`), оптимизированный контроллер памяти, USB и питание CPU (включая новинки v2.3 + v2.4). **Частота и тайминги ОЗУ оставлены в `Auto`**, все ядра активны | **Рекомендуется для большинства Xeon E5 v3.** Мгновенный прирост отзывчивости и снижение задержек на любой памяти DDR4; сброс CMOS всегда вернёт `Safe Stock` |
 
 > [!NOTE]
-> Оба профиля используют один и тот же код BIOS — отличаются только стартовые настройки. Вы можете менять андервольт, Ring, C-States, MRRS и тайминги ОЗУ прямо в BIOS Setup без перепрошивки. Полная таблица отличий — в [`docs/TECHNICAL.md`](docs/TECHNICAL.md#полная-карта-настроек-02performanceoc-vs-01safestock).
+> Оба профиля используют один и тот же код BIOS — отличаются только стартовые настройки. Вы можете менять андервольт, Ring, C-States, MRRS и тайминги ОЗУ прямо в BIOS Setup без перепрошивки. Полная таблица отличий — в [`docs/TECHNICAL.md`](docs/TECHNICAL.md#полная-карта-настроек-02_performance_oc-vs-01_safe_stock).
 
 ### Шаг 2. Выберите режим загрузки
 
@@ -74,16 +92,17 @@
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`1_Legacy`** | CSM (Legacy) | — | — | — | Windows на диске MBR, старая видеокарта без UEFI GOP |
 | **`2_UEFI_SB`** | чистый UEFI | ✅ | ✅ | — | Windows 10/11 на диске GPT без аппаратного модуля TPM |
-| **`3_UEFI_SB_TPM`** | чистый UEFI | ✅ | ✅ | ✅ | Windows 11 с модулем TPM 2.0, античиты (Vanguard, FACEIT) |
+| **`3_UEFI_SB_TPM`** | чистый UEFI | ✅ | ✅ | ✅ | Windows 11 с физическим LPC-модулем TPM 2.0, античиты (Vanguard, FACEIT) |
 
 > [!IMPORTANT]
 > Меню Secure Boot и TPM в этом BIOS **скрыты** — нужный режим выбирается при прошивке.
+> **На Intel X99 / C612 нет встроенного fTPM (Intel PTT отсутствует на Haswell/Broadwell-EP):** режим `3_UEFI_SB_TPM` требует **физический 10-пиновый LPC-модуль TPM 2.0** в разъёме `JLPC1`/`DEBUG1`. Если физического модуля нет — выбирайте `2_UEFI_SB`.
 
 ---
 
 ## Подготовка перед прошивкой (обязательный чек-лист)
 
-1. **Распакуйте архив целиком в обычную папку на диске:** извлеките `X99TF_GHX99015_BIOS_Pack_v2.4.zip` локально (не запускайте `flash.bat` прямо из окна архиватора и не удаляйте `SHA256SUMS.txt`).
+1. **Распакуйте архив целиком в обычную папку на диске:** извлеките `X99TF_GHX99015_BIOS_Pack_v2.4.1.zip` локально (не запускайте `flash.bat` прямо из окна архиватора и не удаляйте `SHA256SUMS.txt`). Для быстрой pre-flight диагностики без прошивки запустите **`Verify_X99TF_Windows.bat -Mode PreFlash`** (или `flash.bat /check`).
 2. **Windows 11 (24H2 / 25H2 / 26H2):** временно отключите **Безопасность Windows → Безопасность устройства → Изоляция ядра → Целостность памяти (HVCI)** и **Список заблокированных уязвимых драйверов Microsoft (`VulnerableDriverBlocklist`)**, затем перезагрузитесь. Иначе Windows заблокирует драйвер прошивальщика (`idrvdll32e.DLL`).
 3. **BitLocker:** приостановите BitLocker или сохраните ключи восстановления для **всех** зашифрованных дисков (`C:`, `D:` и т.д.).
 4. **Для `2_UEFI_SB` и `3_UEFI_SB_TPM` проверьте, что системный диск в формате GPT** (и видеокарта поддерживает UEFI GOP). При включённом Secure Boot режим CSM заблокирован, поэтому MBR-диск **не загрузится** — конвертируйте его **до прошивки** или выберите `1_Legacy`.
@@ -108,15 +127,16 @@ mbr2gpt /convert /disk:0 /allowFullOS
 
 ### Из Windows — через `flash.bat` (рекомендуется)
 
-1. Выполните чек-лист выше и запустите **`flash.bat`** от имени администратора.
+1. Выполните чек-лист выше и запустите **`flash.bat`** от имени администратора *(можно начать с режима **`[0]`** или **`flash.bat /check`** — полная диагностика и снятие бэкапов **без прошивки SPI**)*.
 2. Выберите профиль (`1–2`) и режим загрузки (`1–3`).
-3. Скрипт автоматически проверит модель платы, BitLocker, снимет **8 МБ бэкап** (`backup_bios_8MB_<дата>.bin`) и по возможности полный **16 МБ дамп** (`backup_full_16MB_<дата>.bin`) с файлами `.sha256`.
+3. Скрипт автоматически проверит модель платы, BitLocker (`ON`/`UNKNOWN` требуют явного ввода `BITLOCKER_OK`), снимет **8 МБ бэкап** (`backup_bios_8MB_<дата>.bin`) с проверкой UEFI-сигнатур `_FVH` и по возможности полный **16 МБ дамп** (`backup_full_16MB_<дата>.bin`) с файлами `.sha256`.
 4. **Скопируйте бэкапы на флешку / в облако / на другой ПК**, затем введите `YES`.
 5. Скрипт проверит целостность файла по `SHA256SUMS.txt`, прошьёт **только 8 МБ BIOS** (не трогая Flash Descriptor и Intel ME) и выполнит контрольную проверку.
-   * **Быстрый откат 8 МБ бэкапа из Windows (пока ОС запущена, от администратора из папки релиза):**
-     ```bat
-     pushd tools && fptw64.exe -bios -f ..\backup_bios_8MB_<дата>.bin
+   * **Быстрый откат 8 МБ бэкапа из Windows (пока ОС запущена, PowerShell от администратора из папки релиза):**
+     ```powershell
+     pushd tools; .\fptw64.exe -bios -f ..\backup_bios_8MB_<дата>.bin; if ($LASTEXITCODE -eq 0) { .\fptw64.exe -bios -verify ..\backup_bios_8MB_<дата>.bin }; popd
      ```
+     *(Вариант для `cmd.exe` от администратора: `pushd tools` → `fptw64.exe -bios -f ..\backup_bios_8MB_<дата>.bin` → `if not errorlevel 1 fptw64.exe -bios -verify ..\backup_bios_8MB_<дата>.bin` → `popd`.)*
 6. **Полностью выключите ПК и обесточьте блок питания на 10 секунд**, затем включите. Первый старт с тренировкой памяти займёт ~15–30 секунд.
 
 ### Программатором CH341A
@@ -163,10 +183,12 @@ ren C:\Windows\System32\mcupdate_GenuineIntel.dll mcupdate_GenuineIntel.dll.bak
 3. Запустите **`Enable_ReBAR_Windows.bat`** от имени администратора и перезагрузите ПК (поддерживаются флаги, например `Enable_ReBAR_Windows.bat -Action Status`).
 4. Проверьте в **GPU-Z** (`Resizable BAR: Enabled`) или в Панели управления NVIDIA.
 
-### 3. Проверка Secure Boot (для `2_UEFI_SB` и `3_UEFI_SB_TPM`)
+### 3. Проверка Secure Boot и системы (для `2_UEFI_SB` и `3_UEFI_SB_TPM`)
+
+Запустите **`Verify_X99TF_Windows.bat`** от имени администратора (только чтение, никаких изменений ОС/UEFI/SPI): утилита проверит SMBIOS, живые `PK`/`KEK`/`db`/`dbx`, наличие всех ключей Microsoft 2023 CA, отсутствие `PKfail`, готовность TPM 2.0, микрокод `0x00` и убедится, что `EFI\Microsoft\Boot\bootmgfw.efi` не отозван в `dbx` *(для JSON-вывода: `Verify_X99TF_Windows.bat -Mode PostFlash -Json`)*.
 
 <details>
-<summary>Команда проверки в PowerShell (от администратора)</summary>
+<summary>Ручная проверка в PowerShell (от администратора)</summary>
 
 ```powershell
 Confirm-SecureBootUEFI
@@ -175,7 +197,7 @@ $kek = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name KEK).By
 $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Bytes)
 [PSCustomObject]@{
   Community_PK   = ($pk -match 'HUANANZHI X99-TF Community Platform Key')
-  AMI_Test_PK    = ($pk -match 'DO NOT TRUST|AMI Test PK')   # должно быть False
+  AMI_Test_PK    = ($pk -match 'DO NOT TRUST|AMI Test PK|DO NOT SHIP')   # должно быть False
   KEK_2023       = ($kek -match 'KEK 2K CA 2023')
   Win_UEFI_2023  = ($db -match 'Windows UEFI CA 2023')
   MS_UEFI_2023   = ($db -match 'Microsoft UEFI CA 2023')
@@ -186,6 +208,13 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 Ожидаемо: `Confirm-SecureBootUEFI = True`, `AMI_Test_PK = False`, все флаги `*_2023 = True`, `Community_PK = True`, `DBX_Bytes = 21292`.
 
 </details>
+
+### 4. Верните защиты Windows после прошивки
+
+После успешной прошивки драйвер Intel FPT (`idrvdll32e.DLL`) больше не нужен — обязательно восстановите временно отключённые защиты:
+* **Список заблокированных уязвимых драйверов Microsoft (`VulnerableDriverBlocklist`):** включите обратно в **Безопасность Windows → Безопасность устройства → Изоляция ядра** (работает независимо от HVCI и не мешает анлоку Turbo Boost).
+* **BitLocker:** возобновите защиту на всех дисках, где она была приостановлена (через панель управления BitLocker или в PowerShell от администратора: `Resume-BitLocker -MountPoint C:`).
+* **Целостность памяти (HVCI):** включите обратно, если используете **Xeon E5 v4** или стоковый микрокод. На **Xeon E5 v3** с анлоком Turbo Boost (микрокод `0x00`) держите HVCI/VBS выключенными, оставив включённым `VulnerableDriverBlocklist`.
 
 ---
 
@@ -269,5 +298,5 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 Сборка и аудит: **pavelcanton**. Скрипты и документация распространяются по лицензии **MIT** (см. [`LICENSE`](LICENSE)). Модули прошивки, Intel ME, микрокоды и утилита Intel FPT (`tools/`) принадлежат их правообладателям. Прошивайте на свой страх и риск.
 
 <div align="center">
-  <sub><a href="#huananzhi-x99-tf--модифицированный-bios-v24">↑ Наверх</a> · <a href="docs/TECHNICAL.md">Техническая документация</a> · <a href="README.en.md">English Version</a></sub>
+  <sub><a href="#huananzhi-x99-tf--модифицированный-bios-v241">↑ Наверх</a> · <a href="docs/TECHNICAL.md">Техническая документация</a> · <a href="README.en.md">English Version</a></sub>
 </div>

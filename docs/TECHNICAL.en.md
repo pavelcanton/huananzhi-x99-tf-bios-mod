@@ -4,7 +4,7 @@
 
 [🇷🇺 Русский](TECHNICAL.md) · **🇬🇧 English** · [← Back to README](../README.en.md)
 
-[Architecture](#1-firmware-architecture--binary-patches) · [Settings Map](#complete-02performanceoc-vs-01safestock-settings-map) · [IFR & NO-OPs](#ifr-menu-notes--firmware-no-ops) · [Script Hardening](#script-hardening-details-flashbat--enablerebarwindows) · [10/10 Verification](#independent-v24-verification-1010-pass--c-uefitool-ne-alpha-76) · [Changelog v2.0–v2.4](#full-release-changelog-v20--v24)
+[Architecture](#1-firmware-architecture--binary-patches) · [Settings Map](#complete-02_performance_oc-vs-01_safe_stock-settings-map) · [IFR & NO-OPs](#ifr-menu-notes--firmware-no-ops) · [Script Hardening](#script-hardening-details-flashbat-enable_rebar_windows--verify_x99tf_windows) · [10/10 Verification](#independent-v24-verification-1010-pass--c-uefitool-ne-alpha-76) · [Changelog v2.0–v2.4.1](#full-release-changelog-v20--v241) · [References](#primary-references)
 
 </div>
 
@@ -74,10 +74,12 @@ This document holds the full engineering specification for **HUANANZHI X99-TF (`
 
 ---
 
-## Script Hardening Details (`flash.bat` & `Enable_ReBAR_Windows`)
+## Script Hardening Details (`flash.bat`, `Enable_ReBAR_Windows`, & `Verify_X99TF_Windows`)
 
-* **`flash.bat` (v2.4, CRLF):** strict `HUANANZHI` vendor + `X99-TF`/`GHX99014`/`GHX99015` SMBIOS filter (rejects `Q\d*`, `GAMING`, `MAX`, `SE`, `II`, `2.0`, `REV`, `V\d+`, and clones); BitLocker check across all ready fixed drives (`\A[A-Za-z]:\z`, fail-closed `UNKNOWN`); mandatory 8 MB Windows-restorable backup + 16 MB dump with `.sha256` sidecars; blocks flashing without exact `SHA256SUMS.txt` match (`\A([0-9a-fA-F]{64})\s+\*(.+)\z`) plus pre-flash TOCTOU re-check; single short relative `pushd tools` call (eliminates FPT `Error 200`).
-* **`Enable_ReBAR_Windows.bat` / `.ps1` (CRLF):** `Set-StrictMode -Version Latest`, safe in-memory argument parsing without `%*`, `%~1`, or temp files (strict `-Action Enable|Disable|Status` allowlist), `GetFirmwareType` detection (replacing `PEFirmwareType`), strict 1-byte `ReBarDxe` contract (`DataSize = 1`), and fail-closed NVRAM error handling.
+* **`Verify_X99TF_Windows.bat` / `.ps1` (v2.4.1, CRLF, strictly read-only):** `Set-StrictMode -Version Latest`, hardened `!cmdcmdline!` argument parser (zero raw `%*`/`%~1`), zero-mutation PreFlash diagnostics (SMBIOS, HVCI/Blocklist, all-fixed-drive BitLocker, UEFI/GPT) and PostFlash checks (strict live UEFI ESL parsing of `PK`/`KEK`/`db`/`dbx` including `EFI_CERT_X509_SHA256` and fail-closed `dbx` errors, Microsoft 2023 CAs, 4-store `PKfail` scan, TPM 2.0, microcode `0x00`, and `ESP bootmgfw.efi` Authenticode SHA-256 non-revocation against live `dbx`).
+
+* **`flash.bat` (v2.4, CRLF):** strict `HUANANZHI` vendor + exact `X99-TF`/`GHX99014`/`GHX99015` SMBIOS allowlist (rejects `Q\d*`, `GAMING`, `MAX`, `SE`, `II`, `2.0`, `REV`, `V\d+`, `D3`/`D4`/`F8`/`S`/`T8`/`DELUXE`, and clones); BitLocker check across all ready fixed drives (`\A[A-Za-z]:\z`, fail-closed on both `ON` and `UNKNOWN` requiring `BITLOCKER_OK`); read-only `[0]` / `/check` diagnostic & backup mode with `:step3_flash` statically unreachable; mandatory 8 MB Windows-restorable backup verified for `_FVH` signatures (`0x28` & `0x090028`), non-degeneracy, and `.sha256` + 16 MB dump; blocks flashing without exact `SHA256SUMS.txt` match (`\A([0-9a-fA-F]{64})\s+\*(.+)\z`) plus pre-flash TOCTOU re-check; PowerShell 5.1-safe `RESTORE_CMD` (zero `&&`, includes `-bios -verify`); single short relative `pushd tools` call (eliminates FPT `Error 200`).
+* **`Enable_ReBAR_Windows.bat` / `.ps1` (CRLF):** `Set-StrictMode -Version Latest`, safe argument parsing without `%*` or `%~1` — primary path parses `!cmdcmdline!` in memory (strict `-Action Enable|Disable|Status|Check` allowlist stopping cleanly at unquoted `&`, `|`, `>`, `<`), while the `:parse_positional` fallback for interactive `cmd.exe` and nested `call` uses `SearchPath` against an ephemeral 128-bit CSPRNG sentinel directory `%TEMP%\x99rebar_<hex>` (created with `CreateNew` + reparse-point check and deleted immediately after lookup); `GetFirmwareType` detection (replacing `PEFirmwareType`), strict 1-byte `ReBarDxe` contract (`DataSize = 1`), and fail-closed NVRAM error handling.
 
 ---
 
@@ -93,12 +95,22 @@ All **6 builds / 12 binaries** in `v2.4` passed the 10-stage independent offline
 
 ---
 
-## Full Release Changelog (`v2.0 – v2.4`)
+## Full Release Changelog (`v2.0 – v2.4.1`)
 
+* **v2.4.1:** (all 12 BIOS ROM binaries byte-for-byte identical to `v2.4`, same Community PK) bundled standalone read-only `Verify_X99TF_Windows.bat`/`.ps1` (PreFlash + PostFlash Secure Boot 2023 CA / `PKfail` / `bootmgfw.efi` `dbx`), added `[0]` / `/check` read-only mode & stricter SMBIOS/BitLocker checks in `flash.bat`, hardened `Enable_ReBAR_Windows.bat`, added `xCuri0/ReBarUEFI` MIT notice to `LICENSE`, and added the 3-question quick-pick build table (**30** files in deterministic ZIP).
 * **v2.4:** promoted 5 live-proven `V4.8` optimizations into `02_Performance_OC` (`0x00AE=1`, `0x010F=3`, `0x133F=0`, `0x160A=2`, `0x1691=0` with `0x1690=1` guard); added `V4.8` Capstone consumer checks to `verify_github_release_v2.py`; streamlined user-facing `README.md`/`README.en.md` and moved deep engineering reference into `docs/TECHNICAL*.md`; updated `flash.bat` (`v2.4`), sterile `docs/v24_*.png` captures, and fresh ephemeral Community PK (**28** files in ZIP).
-* **v2.3:** promoted 7 universal `V4.7` Group B1 optimizations into `02_Performance_OC` (`0x13A9=1` EET Off with cold AC-cycle caveat, `0x160B=0` ALT_EPB, `0x13A0=0`, `0x139D=1`, `0x1287=0`, `0x012B=0`, `UsbSupport[0x07]=0`); hardened `flash.bat` (`\A[A-Za-z]:\z`, all-fixed-drive BitLocker check, mandatory dual 8+16 MB backup + `.sha256`) and `Enable_ReBAR_Windows.bat` (safe in-memory argument validation with zero `%*` or temp files); added stage 10 ZIP-parity + C++ `UEFIExtract` verification.
+* **v2.3:** promoted 7 universal `V4.7` Group B1 optimizations into `02_Performance_OC` (`0x13A9=1` EET Off with cold AC-cycle caveat, `0x160B=0` ALT_EPB, `0x13A0=0`, `0x139D=1`, `0x1287=0`, `0x012B=0`, `UsbSupport[0x07]=0`); hardened `flash.bat` (`\A[A-Za-z]:\z`, all-fixed-drive BitLocker check, mandatory dual 8+16 MB backup + `.sha256`) and `Enable_ReBAR_Windows.bat` (safe argument validation with zero `%*`/`%~1` via `!cmdcmdline!` plus ephemeral 128-bit CSPRNG `%TEMP%\x99rebar_<hex>` sentinel directory in `:parse_positional`); added stage 10 ZIP-parity + C++ `UEFIExtract` verification.
 * **v2.2:** unhidden `Maximum Read Request` in `PCI Express Settings`; added `MRRS = 2048 B`, `PCH PCIE Clock Gating = Disable`, `USB Precondition = Enable`, `MemTest = Disable` in `02_Performance_OC`; enabled `Demand Scrub = Enable` (`0x11C5=1`) across both profiles; hardened `flash.bat` and `Enable_ReBAR_Windows.ps1`.
 * **v2.1.2:** (ROM binaries byte-for-byte identical to `v2.1`) security hardening in `Enable_ReBAR_Windows.bat`/`.ps1` and `flash.bat`; split full English documentation into `README.en.md`.
 * **v2.1.1:** (ROM binaries byte-for-byte identical to `v2.1`) strict 1-byte `ReBarDxe` contract, 2-reboot Legacy → UEFI guide, `chcp`/SHA-256 diagnostics in `flash.bat`.
 * **v2.1:** fixed `GUID_STD_DEFAULTS` (`4599D26F-...`, preventing first-boot Bank Swap on `02_Performance_OC`), restored `MSR Lock Control = Enable` (`0x0075 = 1`, fixing `Intel VT-x`), short relative FPT paths in `flash.bat`.
 * **v2.0:** moved to `2 profiles × 3 modes` matrix, `NalexOverclock V4.2`, `NvramDxe`/`NvramSmm` (`0x70 → 0x72`) persistence fix, `SmartFan V3 + S3 Fix` (`F217C2E9`), clean 2011+2023 Secure Boot without `PKfail` + 2026 `dbx`.
+
+---
+
+## Primary References
+
+* **Independent UEFI Firmware Inspector:** [LongSoft/UEFITool (`UEFIExtract` / `UEFIFind` NE)](https://github.com/LongSoft/UEFITool)
+* **Windows Secure Boot & 2023 CA Servicing:** [Microsoft Learn — Windows Secure Boot Key Creation and Management](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-secure-boot-key-creation-and-management-guidance)
+* **`PKfail` Vulnerability (Binarly BRLY-2024-005):** [NVD — CVE-2024-8105](https://nvd.nist.gov/vuln/detail/CVE-2024-8105)
+* **Intel C612 Chipset (X99-TF, no built-in fTPM):** [Intel ARK — Intel C612 Chipset](https://www.intel.com/content/www/us/en/products/sku/81759/intel-c612-chipset/specifications.html)

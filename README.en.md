@@ -1,20 +1,20 @@
 <div align="center">
 
-# Huananzhi X99-TF — Modded BIOS Pack v2.4
+# Huananzhi X99-TF — Modded BIOS Pack v2.4.1
 
 **Ready-to-flash firmware pack for HUANANZHI X99-TF (`GHX99015`, [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) 2020-05-25 base)**
 
 <p>
-  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4 Latest"></a>
+  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4.1_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4.1 Latest"></a>
   <a href="docs/TECHNICAL.en.md"><img src="https://img.shields.io/badge/Audit-10%2F10_PASS-22c55e?style=for-the-badge" alt="Audit 10/10 PASS"></a>
   <a href="#verification--key-transparency"><img src="https://img.shields.io/badge/Secure_Boot-2011%2B2023_%E2%80%A2_0_PKfail-3b82f6?style=for-the-badge" alt="Secure Boot 2011+2023 0 PKfail"></a>
   <a href="#choosing-a-build"><img src="https://img.shields.io/badge/Features-TPM_2.0_%2B_ReBAR-6366f1?style=for-the-badge" alt="TPM 2.0 + ReBAR"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License"></a>
 </p>
 
-[🇷🇺 Русский](README.md) · **🇬🇧 English** · [⚙️ Technical Reference & Audit](docs/TECHNICAL.en.md) · [⬇️ Download ZIP (v2.4)](../../releases/latest)
+[🇷🇺 Русский](README.md) · **🇬🇧 English** · [⚙️ Technical Reference & Audit](docs/TECHNICAL.en.md) · [⬇️ Download ZIP (v2.4.1)](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest)
 
-[What's New](#whats-new-in-v24) · [Choosing a Build](#choosing-a-build) · [Checklist](#pre-flash-checklist-mandatory-prerequisites) · [How to Flash](#how-to-flash) · [Post-Flash](#post-flash-steps) · [BIOS Tuning](#bios-tuning-guide) · [TPM 2.0](#tpm-20-module) · [Troubleshooting](#troubleshooting) · [Checksums & Keys](#verification--key-transparency)
+[What's New](#whats-new-in-v24--v241) · [Choosing a Build](#choosing-a-build) · [Checklist](#pre-flash-checklist-mandatory-prerequisites) · [How to Flash](#how-to-flash) · [Post-Flash](#post-flash-steps) · [BIOS Tuning](#bios-tuning-guide) · [TPM 2.0](#tpm-20-module) · [Troubleshooting](#troubleshooting) · [Checksums & Keys](#verification--key-transparency)
 
 </div>
 
@@ -28,8 +28,8 @@
 * **Guaranteed safe recovery:** clearing CMOS via `JCMOS` always restores the ultra-stable `01_Safe_Stock` baseline.
 
 > [!TIP]
-> **Download everything in one archive:** [Releases page](../../releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.zip`**.
-> Looking for register offsets, binary patches, `Capstone`/`IFR` verification details, and full `v2.0–v2.4` changelog? See [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
+> **Download everything in one archive:** [Releases page](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`**.
+> Looking for register offsets, binary patches, `Capstone`/`IFR` verification details, and full `v2.0–v2.4.1` changelog? See [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
 
 > [!CAUTION]
 > **For HUANANZHI X99-TF (`GHX99014` / `GHX99015`) ONLY!** Do not flash onto other X99 boards (`X99-TF-Q`, `MAX`, `SE`, `Gaming`, Machinist, Kllisre, Qiyida, etc.) — high risk of bricking requiring an external SPI programmer.
@@ -38,9 +38,12 @@
 
 ---
 
-## What's New in v2.4
+## What's New in v2.4 / v2.4.1
 
-**5 live-proven hardware optimizations** have been promoted into **`02_Performance_OC`** (`01_Safe_Stock` and Clear CMOS rollback remain conservative):
+* **Tooling & Security Patch `v2.4.1`** *(all 12 BIOS ROM binaries are byte-for-byte identical to `v2.4` — no need to reflash if you are already running `v2.4`)*:
+  * Added standalone read-only Windows verifier **`Verify_X99TF_Windows.bat`** (`.ps1`): `PreFlash` checks SMBIOS, HVCI/Blocklist, BitLocker, and UEFI/GPT; `PostFlash` validates live Secure Boot 2023 CAs, zero `PKfail`, TPM 2.0, CPU microcode `0x00`, and `ESP bootmgfw.efi` Authenticode/live-`dbx` non-revocation.
+  * Hardened **`flash.bat`** with zero-flash **`[0]` / `/check`** diagnostic & backup mode and stricter SMBIOS/BitLocker guards; hardened `Enable_ReBAR_Windows.bat` CLI parsing, added the `xCuri0/ReBarUEFI` MIT notice to [`LICENSE`](LICENSE), and added the 3-question build picker table.
+* **5 live-proven `v2.4` hardware optimizations promoted into `02_Performance_OC`** (`01_Safe_Stock` and Clear CMOS rollback remain conservative):
 
 1. **Direct interrupt delivery (`APIC Physical Mode`)** — lower interrupt routing overhead.
 2. **Smart USB 3.0 handoff (`xHCI Mode = Smart Auto`)** — faster, cleaner USB initialization without conflicting with power optimizations.
@@ -58,6 +61,21 @@ Folder layout: **`<profile>/<mode>/`**, each containing two binaries:
 * `*_8MB_FPT.bin` — **for flashing from Windows** using `flash.bat`;
 * `*_16MB_CH341A.bin` — **for external SPI programmers only** (clean stock Flash Descriptor + Intel ME `9.1.37.1002` + BIOS).
 
+### Quick Pick in 3 Questions
+
+1. **Which CPU do you run?** Xeon E5 **v3** (Haswell-EP) → **`02_Performance_OC`**; Xeon E5 **v4** (Broadwell-EP) or pure stock baseline → **`01_Safe_Stock`**.
+2. **Is your OS drive GPT and does your GPU support UEFI GOP?** Yes → **`2_UEFI_SB`** or **`3_UEFI_SB_TPM`**; MBR drive (without `mbr2gpt`) or legacy non-GOP GPU → **`1_Legacy`**.
+3. **Do you have a physical 10-pin LPC TPM 2.0 module installed on `JLPC1`/`DEBUG1`?** *(Intel X99/C612 has **NO built-in fTPM**!)* Yes → **`3_UEFI_SB_TPM`**; No → **`2_UEFI_SB`**.
+
+| Build (`<profile>/<mode>`) | CPU | Disk / GPU | Secure Boot + ReBAR | Physical LPC TPM 2.0 | Best Use Case |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **`01_Safe_Stock/1_Legacy`** | Xeon v4 / v3 (stock) | MBR / legacy GPU | — | — | Safest stock baseline for MBR installs or non-GOP GPUs |
+| **`01_Safe_Stock/2_UEFI_SB`** | Xeon v4 / v3 (stock) | GPT + UEFI GOP | ✅ | — | Stock stability with UEFI, Secure Boot, and ReBAR (no TPM header) |
+| **`01_Safe_Stock/3_UEFI_SB_TPM`** | Xeon v4 / v3 (stock) | GPT + UEFI GOP | ✅ | ✅ *(LPC module req.)* | Windows 11 + stock stability + physical TPM 2.0 on `JLPC1` |
+| **`02_Performance_OC/1_Legacy`** | Xeon v3 (unlock + UV) | MBR / legacy GPU | — | — | Tuned Xeon v3 performance on MBR disks or non-GOP GPUs |
+| **`02_Performance_OC/2_UEFI_SB`** | Xeon v3 (unlock + UV) | GPT + UEFI GOP | ✅ | — | **Most popular Xeon v3 build** without a physical TPM module |
+| **`02_Performance_OC/3_UEFI_SB_TPM`** | Xeon v3 (unlock + UV) | GPT + UEFI GOP | ✅ | ✅ *(LPC module req.)* | **Full Xeon v3 + Windows 11 build** with LPC TPM 2.0 & anti-cheats |
+
 ### Step 1. Pick Your Starting Profile
 
 | Folder | Active Right After Flashing | Best For |
@@ -66,7 +84,7 @@ Folder layout: **`<profile>/<mode>/`**, each containing two binaries:
 | **`02_Performance_OC`** | Turbo Boost Unlock, safe **`−50 mV Core / −40 mV Ring`** undervolt, auto-clamped max Ring lock (Xeon v3), deep C-States OFF, faster POST, PCIe `2048 B` read request size, tuned memory controller, USB, and CPU power delivery (including all v2.3 + v2.4 tweaks). **RAM speed & timings stay on `Auto`**, all cores enabled | **Recommended for most Xeon E5 v3 CPUs.** Instant latency & responsiveness boost on any DDR4 kit; Clear CMOS always reverts to `Safe Stock` |
 
 > [!NOTE]
-> Both profiles share identical BIOS code — only starting settings differ. You can edit voltages, Ring lock, C-States, MRRS, or RAM timings anytime in BIOS Setup without reflashing. Full byte-level comparison: [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md#complete-02performanceoc-vs-01safestock-settings-map).
+> Both profiles share identical BIOS code — only starting settings differ. You can edit voltages, Ring lock, C-States, MRRS, or RAM timings anytime in BIOS Setup without reflashing. Full byte-level comparison: [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md#complete-02_performance_oc-vs-01_safe_stock-settings-map).
 
 ### Step 2. Pick Your Boot Mode
 
@@ -74,16 +92,17 @@ Folder layout: **`<profile>/<mode>/`**, each containing two binaries:
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`1_Legacy`** | CSM (Legacy) | — | — | — | MBR Windows installs, older GPUs without UEFI GOP |
 | **`2_UEFI_SB`** | Pure UEFI | ✅ | ✅ | — | GPT Windows 10/11 without a hardware TPM module |
-| **`3_UEFI_SB_TPM`** | Pure UEFI | ✅ | ✅ | ✅ | Windows 11 with TPM 2.0 module, anti-cheats (Vanguard, FACEIT) |
+| **`3_UEFI_SB_TPM`** | Pure UEFI | ✅ | ✅ | ✅ | Windows 11 with physical LPC TPM 2.0 module, anti-cheats (Vanguard, FACEIT) |
 
 > [!IMPORTANT]
 > Secure Boot and TPM menus are **hidden** in this BIOS — choose your desired boot mode when flashing.
+> **Intel X99 / C612 has NO built-in fTPM (Intel PTT is absent on Haswell/Broadwell-EP):** `3_UEFI_SB_TPM` requires a **physical 10-pin LPC TPM 2.0 module** on the `JLPC1`/`DEBUG1` header. Without a physical module, choose `2_UEFI_SB`.
 
 ---
 
 ## Pre-Flash Checklist (Mandatory Prerequisites)
 
-1. **Extract the entire ZIP archive to a local folder:** unpack `X99TF_GHX99015_BIOS_Pack_v2.4.zip` completely (never run `flash.bat` from inside an archive preview, and keep `SHA256SUMS.txt` next to it).
+1. **Extract the entire ZIP archive to a local folder:** unpack `X99TF_GHX99015_BIOS_Pack_v2.4.1.zip` completely (never run `flash.bat` from inside an archive preview, and keep `SHA256SUMS.txt` next to it). For quick read-only pre-flight checks before flashing, run **`Verify_X99TF_Windows.bat -Mode PreFlash`** (or `flash.bat /check`).
 2. **Windows 11 (24H2 / 25H2 / 26H2):** temporarily disable **Windows Security → Device Security → Core Isolation → Memory Integrity (HVCI)** and **Microsoft Vulnerable Driver Blocklist (`VulnerableDriverBlocklist`)**, then reboot. Otherwise Windows blocks Intel FPT's driver (`idrvdll32e.DLL`).
 3. **BitLocker:** suspend BitLocker or save Recovery Keys for **all** encrypted fixed drives (`C:`, `D:`, etc.).
 4. **Before flashing `2_UEFI_SB` or `3_UEFI_SB_TPM`, verify your OS drive uses GPT** (and your GPU supports UEFI GOP). CSM is locked out while Secure Boot is enabled, so MBR drives **will not boot** — convert **before flashing** or pick `1_Legacy`.
@@ -108,15 +127,16 @@ Prefer not to convert? Choose **`1_Legacy`**.
 
 ### From Windows — `flash.bat` (Recommended)
 
-1. Complete the checklist above and run **`flash.bat`** as Administrator.
+1. Complete the checklist above and run **`flash.bat`** as Administrator *(tip: pick option **`[0]`** or run **`flash.bat /check`** first for full read-only diagnostics and backups with **zero SPI writes**)*.
 2. Select your profile (`1–2`) and boot mode (`1–3`).
-3. The script verifies the motherboard and BitLocker, captures an **8 MB Windows-restorable backup** (`backup_bios_8MB_<timestamp>.bin`) plus a full **16 MB CH341A dump** (`backup_full_16MB_<timestamp>.bin`, when supported), and saves `.sha256` checksums.
+3. The script verifies the motherboard and BitLocker (both `ON` and `UNKNOWN` require typing `BITLOCKER_OK`), captures an **8 MB Windows-restorable backup** (`backup_bios_8MB_<timestamp>.bin`) validated for UEFI `_FVH` headers plus a full **16 MB CH341A dump** (`backup_full_16MB_<timestamp>.bin`, when supported), and saves `.sha256` checksums.
 4. **Copy both backups to a USB stick / cloud / another PC**, then type `YES`.
 5. The script verifies SHA-256 against `SHA256SUMS.txt`, flashes **only the 8 MB BIOS region** (leaving Flash Descriptor and Intel ME untouched), and runs full verification.
-   * **Restoring the 8 MB backup from Windows (while OS is running, elevated from the release folder):**
-     ```bat
-     pushd tools && fptw64.exe -bios -f ..\backup_bios_8MB_<timestamp>.bin
+   * **Restoring the 8 MB backup from Windows (while OS is running, elevated PowerShell from the release folder):**
+     ```powershell
+     pushd tools; .\fptw64.exe -bios -f ..\backup_bios_8MB_<timestamp>.bin; if ($LASTEXITCODE -eq 0) { .\fptw64.exe -bios -verify ..\backup_bios_8MB_<timestamp>.bin }; popd
      ```
+     *(Elevated `cmd.exe` equivalent: `pushd tools` → `fptw64.exe -bios -f ..\backup_bios_8MB_<timestamp>.bin` → `if not errorlevel 1 fptw64.exe -bios -verify ..\backup_bios_8MB_<timestamp>.bin` → `popd`.)*
 6. **Power off completely and disconnect PSU AC power for 10 seconds**, then boot. First memory training takes ~15–30 seconds.
 
 ### External CH341A Programmer
@@ -163,10 +183,12 @@ If you flashed **`1_Legacy`** and later migrated to GPT/UEFI, follow this 2-rebo
 3. Run **`Enable_ReBAR_Windows.bat`** as Administrator and reboot (CLI flags supported, e.g. `Enable_ReBAR_Windows.bat -Action Status`).
 4. Verify in **GPU-Z** (`Resizable BAR: Enabled`) or NVIDIA Control Panel.
 
-### 3. Verify Secure Boot (`2_UEFI_SB` & `3_UEFI_SB_TPM`)
+### 3. Verify Secure Boot & Platform State (`2_UEFI_SB` & `3_UEFI_SB_TPM`)
+
+Run **`Verify_X99TF_Windows.bat`** as Administrator (strictly read-only — zero OS/UEFI/SPI writes): it checks SMBIOS, live `PK`/`KEK`/`db`/`dbx`, Microsoft 2023 CA presence, zero `PKfail`, TPM 2.0 readiness, microcode `0x00`, and confirms `EFI\Microsoft\Boot\bootmgfw.efi` is not revoked in live `dbx` *(for JSON output: `Verify_X99TF_Windows.bat -Mode PostFlash -Json`)*.
 
 <details>
-<summary>Verification snippet for elevated PowerShell</summary>
+<summary>Manual verification snippet for elevated PowerShell</summary>
 
 ```powershell
 Confirm-SecureBootUEFI
@@ -175,7 +197,7 @@ $kek = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name KEK).By
 $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Bytes)
 [PSCustomObject]@{
   Community_PK   = ($pk -match 'HUANANZHI X99-TF Community Platform Key')
-  AMI_Test_PK    = ($pk -match 'DO NOT TRUST|AMI Test PK')   # must be False
+  AMI_Test_PK    = ($pk -match 'DO NOT TRUST|AMI Test PK|DO NOT SHIP')   # must be False
   KEK_2023       = ($kek -match 'KEK 2K CA 2023')
   Win_UEFI_2023  = ($db -match 'Windows UEFI CA 2023')
   MS_UEFI_2023   = ($db -match 'Microsoft UEFI CA 2023')
@@ -186,6 +208,13 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 Expected: `Confirm-SecureBootUEFI = True`, `AMI_Test_PK = False`, all `*_2023 = True`, `Community_PK = True`, `DBX_Bytes = 21292`.
 
 </details>
+
+### 4. Re-enable Windows Security Protections After Flashing
+
+Once flashing is complete, Intel FPT's kernel driver (`idrvdll32e.DLL`) is no longer needed — restore the security protections you temporarily disabled:
+* **Microsoft Vulnerable Driver Blocklist (`VulnerableDriverBlocklist`):** re-enable it immediately under **Windows Security → Device Security → Core Isolation** (it works independently of HVCI and does not interfere with Turbo Boost Unlock).
+* **BitLocker:** resume BitLocker protection on every fixed drive where you suspended it (via BitLocker Control Panel or elevated PowerShell: `Resume-BitLocker -MountPoint C:`).
+* **Memory Integrity (HVCI):** re-enable if you use **Xeon E5 v4** or stock CPU microcode. On **Xeon E5 v3** using microcode `0x00` Turbo Boost Unlock, keep HVCI/VBS disabled while leaving `VulnerableDriverBlocklist` enabled.
 
 ---
 
@@ -269,5 +298,5 @@ All **6 builds (12 binaries)** pass a 10-stage independent offline verifier plus
 Built and audited by **pavelcanton**. Scripts and documentation are **MIT**-licensed (see [`LICENSE`](LICENSE)). Firmware modules, Intel ME, microcodes, and Intel FPT (`tools/`) belong to their respective copyright holders. Provided as is; flash at your own risk.
 
 <div align="center">
-  <sub><a href="#huananzhi-x99-tf--modded-bios-pack-v24">↑ Back to Top</a> · <a href="docs/TECHNICAL.en.md">Technical Reference</a> · <a href="README.md">Русская версия</a></sub>
+  <sub><a href="#huananzhi-x99-tf--modded-bios-pack-v241">↑ Back to Top</a> · <a href="docs/TECHNICAL.en.md">Technical Reference</a> · <a href="README.md">Русская версия</a></sub>
 </div>

@@ -35,3 +35,43 @@ Koshak1013). The Intel Flash Programming Tool in tools/ is Intel software.
 
 Flashing firmware can render hardware unbootable. Use at your own risk and
 always keep a verified backup.
+
+-------------------------------------------------------------------------------
+Third-party MIT License — xCuri0/ReBarUEFI (ReBarDxe)
+-------------------------------------------------------------------------------
+The firmware images bundle the compiled ReBarDxe UEFI driver
+(GUID A8EE1777-A4F5-4345-9DA4-13742084D31E) from xCuri0/ReBarUEFI
+(https://github.com/xCuri0/ReBarUEFI), licensed under the MIT License:
+
+MIT License
+
+Copyright (c) 2022 xCuri0
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Third-party notice — Intel CPU microcode & Intel Management Engine
+-------------------------------------------------------------------------------
+Intel CPU microcode binaries (CPUID 0x306F1, 0x406F1, 0x406F0), Intel
+Management Engine firmware (9.1.37.1002), and Intel Flash Programming Tool
+(tools/fptw64.exe and accompanying DLLs) are proprietary third-party
+components owned by Intel Corporation. They are redistributed unaltered from
+reference motherboard firmware/tooling strictly for offline maintenance of
+HUANANZHI X99-TF (GHX99014/GHX99015) hardware and are NOT licensed under the
+MIT License above.
