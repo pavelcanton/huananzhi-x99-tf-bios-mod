@@ -2,10 +2,11 @@
 
 # Huananzhi X99-TF — модифицированный BIOS v2.4.1
 
-**Готовый пакет прошивок для HUANANZHI X99-TF (`GHX99015`, база [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) от 25.05.2020)**
+**Готовый пакет прошивок и утилит для HUANANZHI X99-TF (`GHX99015`, база [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) от 25.05.2020)**
 
 <p>
   <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4.1_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4.1 Latest"></a>
+  <a href="#статус-проекта-финальная-ветка"><img src="https://img.shields.io/badge/Status-Feature_Complete-0ea5e9?style=for-the-badge" alt="Status Feature Complete"></a>
   <a href="docs/TECHNICAL.md"><img src="https://img.shields.io/badge/Audit-10%2F10_PASS-22c55e?style=for-the-badge" alt="Audit 10/10 PASS"></a>
   <a href="#проверка-качества-и-ключи-безопасности"><img src="https://img.shields.io/badge/Secure_Boot-2011%2B2023_%E2%80%A2_0_PKfail-3b82f6?style=for-the-badge" alt="Secure Boot 2011+2023 0 PKfail"></a>
   <a href="#какую-сборку-выбрать"><img src="https://img.shields.io/badge/Features-TPM_2.0_%2B_ReBAR-6366f1?style=for-the-badge" alt="TPM 2.0 + ReBAR"></a>
@@ -14,7 +15,7 @@
 
 **🇷🇺 Русский** · [🇬🇧 English](README.en.md) · [⚙️ Техническая документация и аудит](docs/TECHNICAL.md) · [⬇️ Скачать ZIP (v2.4.1)](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest)
 
-[Новинки v2.4.1](#что-нового-в-v24--v241) · [Выбор сборки](#какую-сборку-выбрать) · [Чек-лист](#подготовка-перед-прошивкой-обязательный-чек-лист) · [Прошивка](#как-прошить) · [После прошивки](#что-сделать-после-прошивки) · [Тюнинг BIOS](#настройка-и-разгон-в-bios) · [TPM 2.0](#модуль-tpm-20) · [Проблемы](#если-что-то-пошло-не-так) · [Ключи и SHA-256](#проверка-качества-и-ключи-безопасности)
+[Статус](#статус-проекта-финальная-ветка) · [Новинки](#что-нового-в-v24--v241) · [Что в архиве](#что-внутри-архива) · [Выбор сборки](#какую-сборку-выбрать) · [Чек-лист](#подготовка-перед-прошивкой-обязательный-чек-лист) · [Прошивка](#как-прошить) · [После прошивки](#что-сделать-после-прошивки) · [Тюнинг BIOS](#настройка-и-разгон-в-bios) · [TPM 2.0](#модуль-tpm-20) · [Проблемы](#если-что-то-пошло-не-так) · [Ключи и SHA-256](#проверка-качества-и-ключи-безопасности)
 
 </div>
 
@@ -25,11 +26,12 @@
 * **Анлок Turbo Boost** для Xeon E5 v3 и **живой андервольт + фиксацию частоты Ring/Uncore прямо в меню BIOS** — все изменения реально сохраняются по `F10`.
 * **Чистый Secure Boot (ключи Microsoft 2011 + 2023 + список отзывов `dbx` 2026)** без уязвимого тестового ключа `PKfail`, плюс готовые сборки с **TPM 2.0** и **Resizable BAR**.
 * **Тихий и предсказуемый вентилятор CPU** — исправлен скачок до 100% на 70 °C и сброс кривой после сна S3.
+* **Безопасная прошивка и верификация в Windows:** интерактивный `flash.bat` с режимом диагностики/бэкапа без записи SPI (`[0]` / `/check`) и автономный read-only верификатор `Verify_X99TF_Windows.bat`.
 * **Гарантированный безопасный откат:** сброс CMOS перемычкой `JCMOS` всегда возвращает стабильный профиль `01_Safe_Stock`.
 
 > [!TIP]
-> **Скачать всё одним архивом:** [страница Releases](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`**.
-> Нужны точные адреса регистров, бинарные патчи, аудит `Capstone`/`IFR` и история версий `v2.0–v2.4.1`? Всё собрано в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
+> **Скачать всё одним архивом:** [страница Releases](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`** *(30 файлов)*.
+> Нужны точные адреса регистров, бинарные патчи, аудит `Capstone`/`IFR` и полная история версий `v2.0–v2.4.1`? Всё собрано в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
 
 > [!CAUTION]
 > **Только для HUANANZHI X99-TF (`GHX99014` / `GHX99015`)!** Не шейте на другие платы X99 (`X99-TF-Q`, `MAX`, `SE`, `Gaming`, Machinist, Kllisre, Qiyida и т.д.) — высокий риск «кирпича» с восстановлением только программатором.
@@ -38,20 +40,44 @@
 
 ---
 
+## Статус проекта: Финальная ветка
+
+> [!NOTE]
+> **Ветка `v2.4.x` достигла безопасного потолка возможностей BIOS HUANANZHI X99-TF (`GHX99015`) — скорее всего, это финальная версия прошивки.**
+>
+> * Из стоковой базы и платформы Intel Haswell-EP / C612 уже выжаты все реальные, подтверждённые на живом железе и безопасные оптимизации (NVRAM `F10`, `NalexOverclock V4.2`, `SmartFan V3 + S3`, Secure Boot 2011+2023 без `PKfail`, ReBAR, MRRS и все проверенные регистры `V4.7`/`V4.8`).
+> * Всё, что осталось нетронутым в меню BIOS, при бинарном разборе оказалось либо **программными пустышками (NO-OP)** без кода-потребителя, либо **рискованными Tier-2 флагами** с реальным шансом сломать POST, USB, TPM, стабильность ОЗУ или защиту FIVR — ради сомнительных долей процента рисковать стабильностью и «кирпичом» смысла нет (подробный разбор границы — в [`docs/TECHNICAL.md`](docs/TECHNICAL.md#почему-v24x--безопасный-потолок-прошивки)).
+> * Проект переходит в режим **Feature-Complete / Maintenance-Only**: при необходимости возможны точечные обновления утилит или базы `dbx`, но новых экспериментальных модов BIOS не планируется. **Спасибо всем, кто скачивал, тестировал и пользовался проектом!**
+
+---
+
 ## Что нового в v2.4 / v2.4.1
 
-* **Обновление утилит и безопасности `v2.4.1`** *(все 12 образов BIOS байт-в-байт идентичны `v2.4` — если вы уже прошили `v2.4`, перепрошиваться не нужно)*:
-  * Добавлен автономный read-only верификатор **`Verify_X99TF_Windows.bat`** (`.ps1`): до прошивки (`PreFlash`) проверяет SMBIOS, HVCI/Blocklist, BitLocker и UEFI/GPT; после прошивки (`PostFlash`) — живые ключи Secure Boot 2023 CA, отсутствие `PKfail`, TPM 2.0, микрокод `0x00` и проверку подписи `ESP bootmgfw.efi` по `dbx`.
-  * Усилен **`flash.bat`**: добавлен безопасный режим **`[0]` / `/check`** (только диагностика и снятие бэкапов без записи SPI), расширена защита SMBIOS от несовместимых плат и BitLocker на всех фиксированных дисках; усилен парсер `Enable_ReBAR_Windows.bat`, добавлено MIT-уведомление `xCuri0/ReBarUEFI` в [`LICENSE`](LICENSE) и быстрый выбор сборки за 3 вопроса.
+* **Патч утилит и безопасности `v2.4.1`** *(все 12 образов BIOS байт-в-байт идентичны `v2.4` — если вы уже прошили `v2.4`, перепрошиваться не нужно)*:
+  * Добавлен автономный read-only верификатор **`Verify_X99TF_Windows.bat`** (`.ps1`): до прошивки (`-Mode PreFlash`) проверяет SMBIOS, HVCI/Blocklist, BitLocker и UEFI/GPT; после прошивки (`-Mode PostFlash`) — живые ключи Secure Boot 2023 CA, отсутствие `PKfail`, TPM 2.0, микрокод `0x00` и сверку `ESP bootmgfw.efi` с живым `dbx`.
+  * Усилен **`flash.bat`**: добавлен безопасный режим **`[0]` / `/check`** (только диагностика и снятие 8+16 МБ бэкапов без записи SPI), расширена защита SMBIOS от несовместимых плат и контроль BitLocker по всем фиксированным дискам.
+  * Усилен парсер **`Enable_ReBAR_Windows.bat`**, добавлено MIT-уведомление **`xCuri0/ReBarUEFI`** в [`LICENSE`](LICENSE), обновлён детерминированный **30-файловый** ZIP и документация (`v2.0–v2.4.1`).
 * **5 проверенных на живом железе оптимизаций BIOS `v2.4` в профиле `02_Performance_OC`** (`01_Safe_Stock` и откат по Clear CMOS остаются максимально консервативными):
+  1. **Прямая маршрутизация прерываний (`APIC Physical Mode`)** — меньше накладных расходов при обработке IRQ.
+  2. **Умная инициализация USB 3.0 (`xHCI Mode = Smart Auto`)** — быстрый и стабильный старт USB-портов без конфликта с оптимизациями питания.
+  3. **Снято скрытое ограничение Turbo (`PERF_P_LIMIT = Disabled`)** — процессор не режет частоты по внутреннему P-state лимиту.
+  4. **Приоритет отклика шины и кэша под нагрузкой ввода-вывода (`Workload Configuration = I/O Sensitive`)** — выше отзывчивость при работе NVMe, сети и видеокарты.
+  5. **Отключено агрессивное энергосбережение встроенного регулятора CPU (`FIVR Efficiency Management = Disabled`)** — ровнее питание ядер при андервольте *(аппаратные защиты от перегрузки `OVP/OCP` строго сохранены)*.
 
-1. **Прямая маршрутизация прерываний (`APIC Physical Mode`)** — меньше накладных расходов при обработке IRQ.
-2. **Умная инициализация USB 3.0 (`xHCI Mode = Smart Auto`)** — быстрый и стабильный старт USB-портов без конфликта с оптимизациями питания.
-3. **Снято скрытое ограничение Turbo (`PERF_P_LIMIT = Disabled`)** — процессор не режет частоты по внутреннему P-state лимиту.
-4. **Приоритет отклика шины и кэша под нагрузкой ввода-вывода (`Workload Configuration = I/O Sensitive`)** — выше отзывчивость при работе NVMe, сети и видеокарты.
-5. **Отключено агрессивное энергосбережение встроенного регулятора CPU (`FIVR Efficiency Management = Disabled`)** — ровнее питание ядер при андервольте *(аппаратные защиты от перегрузки `OVP/OCP` строго сохранены)*.
+---
 
-Также переработана документация (инженерные детали и полный чейнджлог `v2.0–v2.4` вынесены в [`docs/TECHNICAL.md`](docs/TECHNICAL.md)), обновлены `flash.bat` и свежий одноразовый ключ `Community PK` (приватный ключ уничтожен).
+## Что внутри архива
+
+В детерминированном архиве **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`** ровно **30 файлов**:
+
+| Файл / папка | Назначение |
+| :--- | :--- |
+| **`01_Safe_Stock/`** и **`02_Performance_OC/`** | 6 сборок (12 образов BIOS): `*_8MB_FPT.bin` для Windows и `*_16MB_CH341A.bin` для программатора |
+| **`flash.bat`** | Безопасный прошивальщик из Windows (SMBIOS/BitLocker/SHA-256 проверки, двойной бэкап 8+16 МБ, read-only режим `[0]` / `/check`) |
+| **`Verify_X99TF_Windows.bat`** (+ `.ps1`) | Автономный read-only чекер Windows (`PreFlash` до прошивки и `PostFlash` после прошивки — Secure Boot 2023 CA, `PKfail`, TPM 2.0, `dbx`, uCode `0x00`) |
+| **`Enable_ReBAR_Windows.bat`** (+ `.ps1`) | Включение/проверка Resizable BAR из Windows после перехода с `1_Legacy` на UEFI |
+| **`SHA256SUMS.txt`** | Контрольные суммы SHA-256 всех 12 образов BIOS |
+| **`tools/`** и **`docs/`** | Утилита Intel FPT (`fptw64.exe` + DLL) и инженерная документация [`docs/TECHNICAL.md`](docs/TECHNICAL.md) со скриншотами аудита |
 
 ---
 
@@ -185,7 +211,7 @@ ren C:\Windows\System32\mcupdate_GenuineIntel.dll mcupdate_GenuineIntel.dll.bak
 
 ### 3. Проверка Secure Boot и системы (для `2_UEFI_SB` и `3_UEFI_SB_TPM`)
 
-Запустите **`Verify_X99TF_Windows.bat`** от имени администратора (только чтение, никаких изменений ОС/UEFI/SPI): утилита проверит SMBIOS, живые `PK`/`KEK`/`db`/`dbx`, наличие всех ключей Microsoft 2023 CA, отсутствие `PKfail`, готовность TPM 2.0, микрокод `0x00` и убедится, что `EFI\Microsoft\Boot\bootmgfw.efi` не отозван в `dbx` *(для JSON-вывода: `Verify_X99TF_Windows.bat -Mode PostFlash -Json`)*.
+Запустите **`Verify_X99TF_Windows.bat`** от имени администратора *(строго режим чтения, никаких изменений ОС/UEFI/SPI)*: утилита проверит SMBIOS, живые `PK`/`KEK`/`db`/`dbx`, наличие всех ключей Microsoft 2023 CA, отсутствие `PKfail`, готовность TPM 2.0, микрокод `0x00` и убедится, что `EFI\Microsoft\Boot\bootmgfw.efi` не отозван в `dbx` *(для JSON-отчёта: `Verify_X99TF_Windows.bat -Mode PostFlash -Json`)*.
 
 <details>
 <summary>Ручная проверка в PowerShell (от администратора)</summary>
@@ -269,6 +295,8 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 | Проблема | Причина | Решение |
 | :--- | :--- | :--- |
 | `fptw64.exe -i` в `flash.bat` выдаёт ошибку драйвера на Windows 11 | Активна Изоляция ядра (HVCI) или `VulnerableDriverBlocklist` | Отключите HVCI и список блокировки драйверов в Безопасности Windows, перезагрузитесь и запустите `flash.bat` снова |
+| `flash.bat` показывает `BitLocker = UNKNOWN` | Служба/утилита BitLocker недоступна или есть том в неопределённом состоянии | Проверьте статус дисков вручную (`manage-bde -status`), сохраните ключи восстановления и только после этого подтвердите `BITLOCKER_OK` |
+| `Verify_X99TF_Windows.bat` предупреждает, что `bootmgfw.efi` не подписан `2023 CA` | В UEFI ключи Microsoft 2023 уже активны, но Windows ещё не обновила загрузчик на ESP | Установите свежие обновления Windows Update и перезагрузитесь — Windows сама обновит `bootmgfw.efi` на версию 2023 CA |
 | После `2_UEFI_SB` / `3_UEFI_SB_TPM` не видит загрузочный диск | Windows стоит на MBR (при Secure Boot режим CSM заблокирован) | Загрузитесь с флешки Windows / WinPE в UEFI и выполните `mbr2gpt /convert /disk:N`, либо прошейте `1_Legacy` |
 | Чёрный экран после ручного разгона ОЗУ или андервольта | Слишком агрессивные тайминги или смещение напряжения | Обесточьте ПК на 10 секунд (выключите БП) и замкните `JCMOS` (или выньте батарейку на 1–2 мин) — плата откатится на `01_Safe_Stock`, сохранив ваш режим UEFI/SB/TPM |
 | Синие экраны / зависания на `02_Performance_OC` (Xeon v3) | Конкретный экземпляр CPU не держит `−50 / −40 мВ` или макс. Ring | Зайдите в `OverClocking Feature` и ослабьте оффсет (например `−30 / −20 мВ` или `0 / 0`) либо поставьте `CLR Max OC Ratio = 0` → `F10`. После возврата `Energy Efficient Turbo` сделайте полный холодный цикл БП на 10 сек |
@@ -279,9 +307,9 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 
 ## Проверка качества и ключи безопасности
 
-Все **6 сборок (12 файлов)** прошли 10-ступенчатый оффлайн-аудит и проверку в C++ **`UEFITool NE alpha 76`** (**0** следов `PKfail`, **443** отзыва `dbx`, 100% совпадение ZIP-архива). Подробные скриншоты верификатора, карта регистров и методика проверки — в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
+Все **6 сборок (12 образов BIOS)** и **30-файловый детерминированный архив `v2.4.1`** прошли 10-ступенчатый оффлайн-аудит и проверку в C++ **`UEFITool NE alpha 76`** (**0** следов `PKfail`, **443** отзыва `dbx`, 100% побайтовое совпадение ZIP). Подробные скриншоты верификатора, карта регистров и методика проверки — в [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
 
-![v2.4 Verification Scorecard](docs/v24_scorecard.png)
+![v2.4.1 Verification Scorecard](docs/v24_scorecard.png)
 
 * **Контрольные суммы всех 12 образов:** [`SHA256SUMS.txt`](SHA256SUMS.txt). Быстрая проверка в PowerShell:
   ```powershell
@@ -295,7 +323,7 @@ $db  = [System.Text.Encoding]::ASCII.GetString((Get-SecureBootUEFI -Name db).Byt
 
 ## Лицензия
 
-Сборка и аудит: **pavelcanton**. Скрипты и документация распространяются по лицензии **MIT** (см. [`LICENSE`](LICENSE)). Модули прошивки, Intel ME, микрокоды и утилита Intel FPT (`tools/`) принадлежат их правообладателям. Прошивайте на свой страх и риск.
+Сборка и аудит: **pavelcanton**. Скрипты, документация и встроенный драйвер `ReBarDxe` ([`xCuri0/ReBarUEFI`](https://github.com/xCuri0/ReBarUEFI)) распространяются по лицензии **MIT** (см. [`LICENSE`](LICENSE)). Модули прошивки, Intel ME, микрокоды и утилита Intel FPT (`tools/`) принадлежат их правообладателям. Прошивайте на свой страх и риск.
 
 <div align="center">
   <sub><a href="#huananzhi-x99-tf--модифицированный-bios-v241">↑ Наверх</a> · <a href="docs/TECHNICAL.md">Техническая документация</a> · <a href="README.en.md">English Version</a></sub>

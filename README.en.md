@@ -2,10 +2,11 @@
 
 # Huananzhi X99-TF — Modded BIOS Pack v2.4.1
 
-**Ready-to-flash firmware pack for HUANANZHI X99-TF (`GHX99015`, [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) 2020-05-25 base)**
+**Ready-to-flash firmware & tooling pack for HUANANZHI X99-TF (`GHX99015`, [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) 2020-05-25 base)**
 
 <p>
   <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4.1_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4.1 Latest"></a>
+  <a href="#project-status-feature-complete"><img src="https://img.shields.io/badge/Status-Feature_Complete-0ea5e9?style=for-the-badge" alt="Status Feature Complete"></a>
   <a href="docs/TECHNICAL.en.md"><img src="https://img.shields.io/badge/Audit-10%2F10_PASS-22c55e?style=for-the-badge" alt="Audit 10/10 PASS"></a>
   <a href="#verification--key-transparency"><img src="https://img.shields.io/badge/Secure_Boot-2011%2B2023_%E2%80%A2_0_PKfail-3b82f6?style=for-the-badge" alt="Secure Boot 2011+2023 0 PKfail"></a>
   <a href="#choosing-a-build"><img src="https://img.shields.io/badge/Features-TPM_2.0_%2B_ReBAR-6366f1?style=for-the-badge" alt="TPM 2.0 + ReBAR"></a>
@@ -14,7 +15,7 @@
 
 [🇷🇺 Русский](README.md) · **🇬🇧 English** · [⚙️ Technical Reference & Audit](docs/TECHNICAL.en.md) · [⬇️ Download ZIP (v2.4.1)](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest)
 
-[What's New](#whats-new-in-v24--v241) · [Choosing a Build](#choosing-a-build) · [Checklist](#pre-flash-checklist-mandatory-prerequisites) · [How to Flash](#how-to-flash) · [Post-Flash](#post-flash-steps) · [BIOS Tuning](#bios-tuning-guide) · [TPM 2.0](#tpm-20-module) · [Troubleshooting](#troubleshooting) · [Checksums & Keys](#verification--key-transparency)
+[Status](#project-status-feature-complete) · [What's New](#whats-new-in-v24--v241) · [Pack Contents](#whats-inside-the-pack) · [Choosing a Build](#choosing-a-build) · [Checklist](#pre-flash-checklist-mandatory-prerequisites) · [How to Flash](#how-to-flash) · [Post-Flash](#post-flash-steps) · [BIOS Tuning](#bios-tuning-guide) · [TPM 2.0](#tpm-20-module) · [Troubleshooting](#troubleshooting) · [Checksums & Keys](#verification--key-transparency)
 
 </div>
 
@@ -25,10 +26,11 @@
 * **Xeon E5 v3 Turbo Boost Unlock** plus **live CPU undervolting and Ring/Uncore frequency lock directly in BIOS Setup** — every change persists reliably via `F10`.
 * **Clean Secure Boot (Microsoft 2011 + 2023 CAs + March 2026 `dbx` revocations)** completely free of the compromised `PKfail` test key, plus ready-to-flash **TPM 2.0** and **Resizable BAR** builds.
 * **Quiet, predictable CPU fan control** — fixes the forced 100% fan ramp at 70 °C and fan curve reset after S3 sleep.
+* **Safe Windows flashing & verification:** interactive `flash.bat` with zero-flash diagnostic/backup mode (`[0]` / `/check`) plus standalone read-only `Verify_X99TF_Windows.bat`.
 * **Guaranteed safe recovery:** clearing CMOS via `JCMOS` always restores the ultra-stable `01_Safe_Stock` baseline.
 
 > [!TIP]
-> **Download everything in one archive:** [Releases page](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`**.
+> **Download everything in one archive:** [Releases page](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`** *(30 files)*.
 > Looking for register offsets, binary patches, `Capstone`/`IFR` verification details, and full `v2.0–v2.4.1` changelog? See [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
 
 > [!CAUTION]
@@ -38,20 +40,44 @@
 
 ---
 
+## Project Status: Feature-Complete
+
+> [!NOTE]
+> **The `v2.4.x` branch has reached the safe firmware ceiling of HUANANZHI X99-TF (`GHX99015`) — this is most likely the final major BIOS release.**
+>
+> * Every real, hardware-verified, safe optimization on Intel Haswell-EP / C612 is already built in and verified (NVRAM `F10` persistence, `NalexOverclock V4.2`, `SmartFan V3 + S3`, clean 2011+2023 Secure Boot with `0 PKfail`, ReBAR, MRRS, and all live-proven `V4.7`/`V4.8` register tweaks).
+> * Every remaining untouched AMI IFR knob was audited at binary level and confirmed to be either a **firmware NO-OP** (zero executable consumer) or a **high-risk Tier-2 flag** carrying POST, USB, TPM, DRAM, or FIVR safety hazards — pushing further would risk bricking or instability for negligible gains (see [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md#why-v24x-is-the-safe-firmware-ceiling)).
+> * The project now enters **Feature-Complete / Maintenance-Only** mode: targeted tooling fixes or future `dbx` refreshes may still happen if needed, but no further experimental BIOS mods are planned. **Thank you to everyone who downloaded, tested, and used these builds!**
+
+---
+
 ## What's New in v2.4 / v2.4.1
 
 * **Tooling & Security Patch `v2.4.1`** *(all 12 BIOS ROM binaries are byte-for-byte identical to `v2.4` — no need to reflash if you are already running `v2.4`)*:
-  * Added standalone read-only Windows verifier **`Verify_X99TF_Windows.bat`** (`.ps1`): `PreFlash` checks SMBIOS, HVCI/Blocklist, BitLocker, and UEFI/GPT; `PostFlash` validates live Secure Boot 2023 CAs, zero `PKfail`, TPM 2.0, CPU microcode `0x00`, and `ESP bootmgfw.efi` Authenticode/live-`dbx` non-revocation.
-  * Hardened **`flash.bat`** with zero-flash **`[0]` / `/check`** diagnostic & backup mode and stricter SMBIOS/BitLocker guards; hardened `Enable_ReBAR_Windows.bat` CLI parsing, added the `xCuri0/ReBarUEFI` MIT notice to [`LICENSE`](LICENSE), and added the 3-question build picker table.
+  * Added standalone read-only Windows verifier **`Verify_X99TF_Windows.bat`** (`.ps1`): `-Mode PreFlash` audits SMBIOS, HVCI/Blocklist, BitLocker, and UEFI/GPT; `-Mode PostFlash` validates live Secure Boot 2023 CAs, zero `PKfail`, TPM 2.0, CPU microcode `0x00`, and `ESP bootmgfw.efi` Authenticode/live-`dbx` non-revocation.
+  * Hardened **`flash.bat`** with zero-flash **`[0]` / `/check`** diagnostic & dual 8+16 MB backup mode and stricter SMBIOS/BitLocker guards across all fixed drives.
+  * Hardened **`Enable_ReBAR_Windows.bat`** CLI parsing, added the **`xCuri0/ReBarUEFI`** MIT license notice to [`LICENSE`](LICENSE), updated the deterministic **30-file** ZIP pack, and refreshed docs (`v2.0–v2.4.1`).
 * **5 live-proven `v2.4` hardware optimizations promoted into `02_Performance_OC`** (`01_Safe_Stock` and Clear CMOS rollback remain conservative):
+  1. **Direct interrupt delivery (`APIC Physical Mode`)** — lower interrupt routing overhead.
+  2. **Smart USB 3.0 handoff (`xHCI Mode = Smart Auto`)** — faster, cleaner USB initialization without conflicting with power optimizations.
+  3. **Hidden Turbo cap removed (`PERF_P_LIMIT = Disabled`)** — prevents internal P-state ceiling throttling.
+  4. **I/O-responsive Ring/Uncore behavior (`Workload Configuration = I/O Sensitive`)** — snappier response under NVMe, networking, and GPU bursts.
+  5. **Cleaner CPU rail transients (`FIVR Efficiency Management = Disabled`)** — steadier voltage delivery under undervolting *(hardware `OVP/OCP` FIVR Faults protection remains strictly ON)*.
 
-1. **Direct interrupt delivery (`APIC Physical Mode`)** — lower interrupt routing overhead.
-2. **Smart USB 3.0 handoff (`xHCI Mode = Smart Auto`)** — faster, cleaner USB initialization without conflicting with power optimizations.
-3. **Hidden Turbo cap removed (`PERF_P_LIMIT = Disabled`)** — prevents internal P-state ceiling throttling.
-4. **I/O-responsive Ring/Uncore behavior (`Workload Configuration = I/O Sensitive`)** — snappier response under NVMe, networking, and GPU bursts.
-5. **Cleaner CPU rail transients (`FIVR Efficiency Management = Disabled`)** — steadier voltage delivery under undervolting *(hardware `OVP/OCP` FIVR Faults protection remains strictly ON)*.
+---
 
-Documentation has also been streamlined for everyday readability (deep register maps, binary audits, and full `v2.0–v2.4` history now live in [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md)), `flash.bat` was updated for `v2.4`, and a fresh ephemeral `Community PK` was minted (private key permanently shredded).
+## What's Inside the Pack
+
+The deterministic **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`** archive contains exactly **30 files**:
+
+| File / Folder | Purpose |
+| :--- | :--- |
+| **`01_Safe_Stock/`** & **`02_Performance_OC/`** | 6 builds (12 BIOS images): `*_8MB_FPT.bin` for Windows flashing and `*_16MB_CH341A.bin` for external programmers |
+| **`flash.bat`** | Hardened Windows flasher (SMBIOS/BitLocker/SHA-256 guards, mandatory 8+16 MB backups, read-only `[0]` / `/check` mode) |
+| **`Verify_X99TF_Windows.bat`** (+ `.ps1`) | Standalone read-only Windows verifier (`PreFlash` pre-flight & `PostFlash` Secure Boot 2023 CA / `PKfail` / TPM 2.0 / `dbx` / uCode `0x00`) |
+| **`Enable_ReBAR_Windows.bat`** (+ `.ps1`) | Enables or checks Resizable BAR from Windows after migrating `1_Legacy` installs to UEFI |
+| **`SHA256SUMS.txt`** | SHA-256 checksum manifest for all 12 BIOS binaries |
+| **`tools/`** & **`docs/`** | Intel FPT (`fptw64.exe` + DLLs) and engineering reference [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md) with audit captures |
 
 ---
 
@@ -185,7 +211,7 @@ If you flashed **`1_Legacy`** and later migrated to GPT/UEFI, follow this 2-rebo
 
 ### 3. Verify Secure Boot & Platform State (`2_UEFI_SB` & `3_UEFI_SB_TPM`)
 
-Run **`Verify_X99TF_Windows.bat`** as Administrator (strictly read-only — zero OS/UEFI/SPI writes): it checks SMBIOS, live `PK`/`KEK`/`db`/`dbx`, Microsoft 2023 CA presence, zero `PKfail`, TPM 2.0 readiness, microcode `0x00`, and confirms `EFI\Microsoft\Boot\bootmgfw.efi` is not revoked in live `dbx` *(for JSON output: `Verify_X99TF_Windows.bat -Mode PostFlash -Json`)*.
+Run **`Verify_X99TF_Windows.bat`** as Administrator *(strictly read-only — zero OS/UEFI/SPI writes)*: it checks SMBIOS, live `PK`/`KEK`/`db`/`dbx`, Microsoft 2023 CA presence, zero `PKfail`, TPM 2.0 readiness, microcode `0x00`, and confirms `EFI\Microsoft\Boot\bootmgfw.efi` is not revoked in live `dbx` *(for JSON output: `Verify_X99TF_Windows.bat -Mode PostFlash -Json`)*.
 
 <details>
 <summary>Manual verification snippet for elevated PowerShell</summary>
@@ -269,6 +295,8 @@ Test system: **Xeon E5-2696 v3 (`12C/24T`, `−65 / −45 mV`, Ring `3000 MHz`)*
 | Issue | Cause | Fix |
 | :--- | :--- | :--- |
 | `fptw64.exe -i` in `flash.bat` fails to load driver on Windows 11 | Core Isolation (HVCI) or `VulnerableDriverBlocklist` is active | Disable HVCI and Vulnerable Driver Blocklist in Windows Security, reboot, and re-run `flash.bat` |
+| `flash.bat` reports `BitLocker = UNKNOWN` | BitLocker tool/service is unavailable or a volume state is indeterminate | Check drive status manually (`manage-bde -status`), back up Recovery Keys, then confirm `BITLOCKER_OK` |
+| `Verify_X99TF_Windows.bat` warns that `bootmgfw.efi` is not `2023 CA`-signed | UEFI 2023 CAs are active, but Windows has not yet updated the ESP bootloader | Install latest Windows Updates and reboot — Windows automatically updates `bootmgfw.efi` to the 2023 CA binary |
 | Boot drive not detected after `2_UEFI_SB` / `3_UEFI_SB_TPM` | Windows is installed on MBR (CSM is locked out under Secure Boot) | Boot a UEFI Windows / WinPE USB and run `mbr2gpt /convert /disk:N`, or flash `1_Legacy` |
 | Black screen after manual RAM / undervolt edits | Unstable timings or voltage offset | Disconnect PSU AC power for 10 seconds and short `JCMOS` (or pull CMOS battery for 1–2 min) — reverts cleanly to `01_Safe_Stock` while keeping your UEFI/SB/TPM mode |
 | BSODs / freezes on `02_Performance_OC` (Xeon v3) | CPU sample cannot hold `−50 / −40 mV` or max Ring lock | Open `OverClocking Feature`, relax offsets (e.g. `−30 / −20 mV` or `0 / 0`) or set `CLR Max OC Ratio = 0` → `F10`. After reverting `Energy Efficient Turbo`, perform a 10s PSU AC-off cycle |
@@ -279,9 +307,9 @@ Test system: **Xeon E5-2696 v3 (`12C/24T`, `−65 / −45 mV`, Ring `3000 MHz`)*
 
 ## Verification & Key Transparency
 
-All **6 builds (12 binaries)** pass a 10-stage independent offline verifier plus C++ **`UEFITool NE alpha 76`** inspection (**0** `PKfail` hits, **443** `dbx` revocations, 100% deterministic ZIP parity). Full verifier captures, register maps, and audit methodology are in [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
+All **6 builds (12 BIOS binaries)** and the **30-file deterministic `v2.4.1` archive** pass a 10-stage independent offline verifier plus C++ **`UEFITool NE alpha 76`** inspection (**0** `PKfail` hits, **443** `dbx` revocations, 100% byte-exact ZIP parity). Full verifier captures, register maps, and audit methodology are in [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
 
-![v2.4 Verification Scorecard](docs/v24_scorecard.png)
+![v2.4.1 Verification Scorecard](docs/v24_scorecard.png)
 
 * **SHA-256 checksums for all 12 images:** [`SHA256SUMS.txt`](SHA256SUMS.txt). Verify in PowerShell:
   ```powershell
@@ -295,7 +323,7 @@ All **6 builds (12 binaries)** pass a 10-stage independent offline verifier plus
 
 ## License
 
-Built and audited by **pavelcanton**. Scripts and documentation are **MIT**-licensed (see [`LICENSE`](LICENSE)). Firmware modules, Intel ME, microcodes, and Intel FPT (`tools/`) belong to their respective copyright holders. Provided as is; flash at your own risk.
+Built and audited by **pavelcanton**. Scripts, documentation, and the bundled `ReBarDxe` driver ([`xCuri0/ReBarUEFI`](https://github.com/xCuri0/ReBarUEFI)) are **MIT**-licensed (see [`LICENSE`](LICENSE)). Firmware modules, Intel ME, microcodes, and Intel FPT (`tools/`) belong to their respective copyright holders. Provided as is; flash at your own risk.
 
 <div align="center">
   <sub><a href="#huananzhi-x99-tf--modded-bios-pack-v241">↑ Back to Top</a> · <a href="docs/TECHNICAL.en.md">Technical Reference</a> · <a href="README.md">Русская версия</a></sub>

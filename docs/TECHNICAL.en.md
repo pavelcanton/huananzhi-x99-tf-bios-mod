@@ -1,14 +1,14 @@
 <div align="center">
 
-# Technical Reference & Verification Audit — Huananzhi X99-TF BIOS v2.4
+# Technical Reference & Verification Audit — Huananzhi X99-TF BIOS v2.4.1
 
 [🇷🇺 Русский](TECHNICAL.md) · **🇬🇧 English** · [← Back to README](../README.en.md)
 
-[Architecture](#1-firmware-architecture--binary-patches) · [Settings Map](#complete-02_performance_oc-vs-01_safe_stock-settings-map) · [IFR & NO-OPs](#ifr-menu-notes--firmware-no-ops) · [Script Hardening](#script-hardening-details-flashbat-enable_rebar_windows--verify_x99tf_windows) · [10/10 Verification](#independent-v24-verification-1010-pass--c-uefitool-ne-alpha-76) · [Changelog v2.0–v2.4.1](#full-release-changelog-v20--v241) · [References](#primary-references)
+[Architecture](#1-firmware-architecture--binary-patches) · [Settings Map](#complete-02_performance_oc-vs-01_safe_stock-settings-map) · [IFR & NO-OPs](#ifr-menu-notes--firmware-no-ops) · [Firmware Ceiling](#why-v24x-is-the-safe-firmware-ceiling) · [Script Hardening](#script-hardening-details-flashbat-enable_rebar_windows--verify_x99tf_windows) · [10/10 Verification](#independent-v241-verification-1010-pass--c-uefitool-ne-alpha-76) · [Changelog v2.0–v2.4.1](#full-release-changelog-v20--v241) · [References](#primary-references)
 
 </div>
 
-This document holds the full engineering specification for **HUANANZHI X99-TF (`GHX99015`) Modded BIOS Pack v2.4**. Experimental Tier-2 knobs carrying POST/USB/TPM/memory risks are intentionally excluded for reliability.
+This document holds the full engineering specification for the final **HUANANZHI X99-TF (`GHX99015`) Modded BIOS Pack v2.4.1** (**v2.4** ROM binaries). Experimental Tier-2 knobs carrying POST/USB/TPM/memory risks are intentionally excluded for reliability.
 
 ---
 
@@ -74,24 +74,34 @@ This document holds the full engineering specification for **HUANANZHI X99-TF (`
 
 ---
 
+## Why `v2.4.x` Is the Safe Firmware Ceiling
+
+Following binary-level DXE/PEI/SMM audits and live testing across `V4.4–V4.8`, the **`v2.4.x`** line is considered **Feature-Complete / Maintenance-Only** — pushing further inside the BIOS hits both Haswell-EP / C612 hardware limits and a steep safety cliff:
+
+* **Remaining hidden voltage/boost menus are NO-OPs:** `VCCin`, `VccIo`, `VCCU`, `AVX2 Negative Offset`, `Energy efficient P-state`, and `Memory Voltage` either have zero executable DXE/PEI consumers or hit the board's hardware-fixed `1.20 V` DDR4 rail.
+* **Excluded Tier-2 brick & stability hazards:** altering `x2APIC [0x0087]`, `SPI Lock [0x00EE..0x00F1]`, `FIVR Faults OVP/OCP [0x1690]`, `xHCI HSX116 WA [0x0111]`, `UFS [0x008D]`, `IIO DMA [0x10A6/0x10A7]`, or hardcoding tight RAM timings for unknown DIMM kits introduces real POST, USB, PCIe, TPM, bandwidth-regression, or power-rail risks.
+* **Per-sample tuning belongs in BIOS Setup or the OS:** deeper undervolting past `−50 / −40 mV` and manual DRAM timings (`tREFI`, `1T`) are silicon-specific — tune them safely in the unlocked BIOS Setup with guaranteed `JCMOS` rollback to `01_Safe_Stock`.
+
+---
+
 ## Script Hardening Details (`flash.bat`, `Enable_ReBAR_Windows`, & `Verify_X99TF_Windows`)
 
 * **`Verify_X99TF_Windows.bat` / `.ps1` (v2.4.1, CRLF, strictly read-only):** `Set-StrictMode -Version Latest`, hardened `!cmdcmdline!` argument parser (zero raw `%*`/`%~1`), zero-mutation PreFlash diagnostics (SMBIOS, HVCI/Blocklist, all-fixed-drive BitLocker, UEFI/GPT) and PostFlash checks (strict live UEFI ESL parsing of `PK`/`KEK`/`db`/`dbx` including `EFI_CERT_X509_SHA256` and fail-closed `dbx` errors, Microsoft 2023 CAs, 4-store `PKfail` scan, TPM 2.0, microcode `0x00`, and `ESP bootmgfw.efi` Authenticode SHA-256 non-revocation against live `dbx`).
 
-* **`flash.bat` (v2.4, CRLF):** strict `HUANANZHI` vendor + exact `X99-TF`/`GHX99014`/`GHX99015` SMBIOS allowlist (rejects `Q\d*`, `GAMING`, `MAX`, `SE`, `II`, `2.0`, `REV`, `V\d+`, `D3`/`D4`/`F8`/`S`/`T8`/`DELUXE`, and clones); BitLocker check across all ready fixed drives (`\A[A-Za-z]:\z`, fail-closed on both `ON` and `UNKNOWN` requiring `BITLOCKER_OK`); read-only `[0]` / `/check` diagnostic & backup mode with `:step3_flash` statically unreachable; mandatory 8 MB Windows-restorable backup verified for `_FVH` signatures (`0x28` & `0x090028`), non-degeneracy, and `.sha256` + 16 MB dump; blocks flashing without exact `SHA256SUMS.txt` match (`\A([0-9a-fA-F]{64})\s+\*(.+)\z`) plus pre-flash TOCTOU re-check; PowerShell 5.1-safe `RESTORE_CMD` (zero `&&`, includes `-bios -verify`); single short relative `pushd tools` call (eliminates FPT `Error 200`).
+* **`flash.bat` (v2.4.1, CRLF):** strict `HUANANZHI` vendor + exact `X99-TF`/`GHX99014`/`GHX99015` SMBIOS allowlist (rejects `Q\d*`, `GAMING`, `MAX`, `SE`, `II`, `2.0`, `REV`, `V\d+`, `D3`/`D4`/`F8`/`S`/`T8`/`DELUXE`, and clones); BitLocker check across all ready fixed drives (`\A[A-Za-z]:\z`, fail-closed on both `ON` and `UNKNOWN` requiring `BITLOCKER_OK`); read-only `[0]` / `/check` diagnostic & backup mode with `:step3_flash` statically unreachable; mandatory 8 MB Windows-restorable backup verified for `_FVH` signatures (`0x28` & `0x090028`), non-degeneracy, and `.sha256` + 16 MB dump; blocks flashing without exact `SHA256SUMS.txt` match (`\A([0-9a-fA-F]{64})\s+\*(.+)\z`) plus pre-flash TOCTOU re-check; PowerShell 5.1-safe `RESTORE_CMD` (zero `&&`, includes `-bios -verify`); single short relative `pushd tools` call (eliminates FPT `Error 200`).
 * **`Enable_ReBAR_Windows.bat` / `.ps1` (CRLF):** `Set-StrictMode -Version Latest`, safe argument parsing without `%*` or `%~1` — primary path parses `!cmdcmdline!` in memory (strict `-Action Enable|Disable|Status|Check` allowlist stopping cleanly at unquoted `&`, `|`, `>`, `<`), while the `:parse_positional` fallback for interactive `cmd.exe` and nested `call` uses `SearchPath` against an ephemeral 128-bit CSPRNG sentinel directory `%TEMP%\x99rebar_<hex>` (created with `CreateNew` + reparse-point check and deleted immediately after lookup); `GetFirmwareType` detection (replacing `PEFirmwareType`), strict 1-byte `ReBarDxe` contract (`DataSize = 1`), and fail-closed NVRAM error handling.
 
 ---
 
-## Independent v2.4 Verification (10/10 PASS + C++ UEFITool NE alpha 76)
+## Independent v2.4.1 Verification (10/10 PASS + C++ UEFITool NE alpha 76)
 
-All **6 builds / 12 binaries** in `v2.4` passed the 10-stage independent offline verifier (`Capstone` covering Core + `V4.5–V4.8` consumers, strict `IFR` parser, `OpenSSL CMS` for `PKDefault`/`dbxDefault`, `NVRAM`/`FV0`/`FV1`/`_FIT_` integrity, deterministic PKZip raw-layout parity) and C++ **`UEFITool NE alpha 76`** (`UEFIExtract` + `UEFIFind`: **0** `PKfail` hits, **0** `dbtDefault`, **3/3** `StdDefaults`, **3/3** Intel microcodes).
+All **6 builds / 12 binaries** and the **30-file `v2.4.1` archive** passed the 10-stage independent offline verifier (`x99tf verify public`: `Capstone` covering Core + `V4.5–V4.8` consumers, strict `IFR` parser, `OpenSSL CMS` for `PKDefault`/`dbxDefault`, `NVRAM`/`FV0`/`FV1`/`_FIT_` integrity, deterministic PKZip raw-layout parity) and C++ **`UEFITool NE alpha 76`** (`UEFIExtract` + `UEFIFind`: **0** `PKfail` hits, **0** `dbtDefault`, **3/3** `StdDefaults`, **3/3** Intel microcodes).
 
 ### 1. Independent 10-Point Release Verifier (10/10 PASS)
-![v2.4 Release Verifier 10/10 PASS](v24_verifier_10of10.png)
+![v2.4.1 Release Verifier 10/10 PASS](v24_verifier_10of10.png)
 
 ### 2. Independent C++ `UEFITool NE alpha 76` Audit (`UEFIExtract` + `UEFIFind`)
-![v2.4 UEFITool NE alpha 76 Audit](v24_uefitool_ne_audit.png)
+![v2.4.1 UEFITool NE alpha 76 Audit](v24_uefitool_ne_audit.png)
 
 ---
 
