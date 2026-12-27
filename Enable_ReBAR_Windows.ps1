@@ -1,6 +1,6 @@
 #Requires -RunAsAdministrator
 param(
-    [ValidateSet("Enable", "Disable", "Status")]
+    [ValidateSet("Enable", "Disable", "Status", "Check")]
     [string]$Action = ""
 )
 
@@ -126,24 +126,24 @@ if ($fwMode -eq "Unknown" -and (Test-Path -LiteralPath "HKLM:\SYSTEM\CurrentCont
 
 if ($fwMode -ne "UEFI") {
     if ($fwMode -eq "Unknown") {
-        Write-Host "[ERROR] Could not verify UEFI firmware mode (FirmwareType=Unknown)." -ForegroundColor Red
-        Write-Host "        Ensure Windows is booted in UEFI mode (not Legacy CSM/MBR) and run as Administrator." -ForegroundColor Yellow
+        Write-Output "[ERROR] Could not verify UEFI firmware mode (FirmwareType=Unknown)."
+        Write-Output "        Ensure Windows is booted in UEFI mode (not Legacy CSM/MBR) and run as Administrator."
     } else {
-        Write-Host "[ERROR] Windows is currently booted in Legacy BIOS (CSM/MBR) mode (FirmwareType=$fwMode)." -ForegroundColor Red
+        Write-Output "[ERROR] Windows is currently booted in Legacy BIOS (CSM/MBR) mode (FirmwareType=$fwMode)."
     }
-    Write-Host "        To use ReBAR without reflashing (2-reboot Legacy -> UEFI sequence):" -ForegroundColor Yellow
-    Write-Host "        1. Convert your OS drive to GPT (e.g. mbr2gpt) and prepare to boot in UEFI mode." -ForegroundColor Yellow
-    Write-Host "        2. Reboot #1 in BIOS: Advanced -> CSM Configuration -> Video = UEFI -> F10 & Reboot." -ForegroundColor Yellow
-    Write-Host "        3. Reboot #2 in BIOS: Advanced -> CSM Configuration -> CSM Support = Disabled (hides Video)" -ForegroundColor Yellow
-    Write-Host "           & Advanced -> PCI Subsystem Settings -> Above 4G Decoding = Enabled -> F10." -ForegroundColor Yellow
-    Write-Host "        4. Run this script again from UEFI Windows." -ForegroundColor Yellow
+    Write-Output "        To use ReBAR without reflashing (2-reboot Legacy -> UEFI sequence):"
+    Write-Output "        1. Convert your OS drive to GPT (e.g. mbr2gpt) and prepare to boot in UEFI mode."
+    Write-Output "        2. Reboot #1 in BIOS: Advanced -> CSM Configuration -> Video = UEFI -> F10 & Reboot."
+    Write-Output "        3. Reboot #2 in BIOS: Advanced -> CSM Configuration -> CSM Support = Disabled (hides Video)"
+    Write-Output "           & Advanced -> PCI Subsystem Settings -> Above 4G Decoding = Enabled -> F10."
+    Write-Output "        4. Run this script again from UEFI Windows."
     exit 1
 }
 
 try {
     [UefiVarReBar]::EnablePrivilege()
 } catch {
-    Write-Host "[ERROR] Failed to acquire SeSystemEnvironmentPrivilege: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Output "[ERROR] Failed to acquire SeSystemEnvironmentPrivilege: $($_.Exception.Message)"
     exit 1
 }
 
@@ -152,33 +152,33 @@ try {
 $hadReadError = $false
 $readLen = [UefiVarReBar]::ReadReBar([ref]$curVal, [ref]$readErr)
 if ($readLen -eq 1) {
-    Write-Host ("Current NVRAM ReBarState = 0x{0:X2} ({1})" -f $curVal, (Format-ReBarStatus $curVal))
+    Write-Output ("Current NVRAM ReBarState = 0x{0:X2} ({1})" -f $curVal, (Format-ReBarStatus $curVal))
 } elseif ($readLen -gt 1) {
-    Write-Host ("[WARN] Current NVRAM ReBarState has unexpected size {0} bytes (first byte = 0x{1:X2})." -f $readLen, $curVal) -ForegroundColor Yellow
-    Write-Host "       ReBarDxe requires an exact 1-byte variable and treats >1B values as Disabled." -ForegroundColor Yellow
-    Write-Host "       Run with -Action Enable (or -Action Disable) to rewrite ReBarState cleanly as 1 byte." -ForegroundColor Yellow
+    Write-Output ("[WARN] Current NVRAM ReBarState has unexpected size {0} bytes (first byte = 0x{1:X2})." -f $readLen, $curVal)
+    Write-Output "       ReBarDxe requires an exact 1-byte variable and treats >1B values as Disabled."
+    Write-Output "       Run with -Action Enable (or -Action Disable) to rewrite ReBarState cleanly as 1 byte."
 } elseif ($readErr -eq 122) {
-    Write-Host "[WARN] Current NVRAM ReBarState exceeds 64 bytes (Win32 error 122)." -ForegroundColor Yellow
-    Write-Host "       ReBarDxe requires an exact 1-byte variable and treats >1B values as Disabled." -ForegroundColor Yellow
-    Write-Host "       Run with -Action Enable (or -Action Disable) to rewrite ReBarState cleanly as 1 byte." -ForegroundColor Yellow
+    Write-Output "[WARN] Current NVRAM ReBarState exceeds 64 bytes (Win32 error 122)."
+    Write-Output "       ReBarDxe requires an exact 1-byte variable and treats >1B values as Disabled."
+    Write-Output "       Run with -Action Enable (or -Action Disable) to rewrite ReBarState cleanly as 1 byte."
 } elseif ($readErr -eq 203) {
-    Write-Host "Current NVRAM ReBarState is not set (variable does not exist yet)."
+    Write-Output "Current NVRAM ReBarState is not set (variable does not exist yet)."
 } else {
     $hadReadError = $true
-    Write-Host "[ERROR] Could not read ReBarState (Win32 error $readErr)." -ForegroundColor Red
+    Write-Output "[ERROR] Could not read ReBarState (Win32 error $readErr)."
 }
 
 if ($hadReadError) {
-    Write-Host "        Aborting without modifying UEFI NVRAM." -ForegroundColor Red
+    Write-Output "        Aborting without modifying UEFI NVRAM."
     exit 1
 }
 
 if (-not $Action) {
-    Write-Host ""
-    Write-Host "Select action:"
-    Write-Host "  [1] Enable ReBAR (ReBarState = 0x20 / Unlimited)"
-    Write-Host "  [2] Disable ReBAR (ReBarState = 0x00)"
-    Write-Host "  [3] Exit (Status only)"
+    Write-Output ""
+    Write-Output "Select action:"
+    Write-Output "  [1] Enable ReBAR (ReBarState = 0x20 / Unlimited)"
+    Write-Output "  [2] Disable ReBAR (ReBarState = 0x00)"
+    Write-Output "  [3] Exit (Status only)"
     $choice = Read-Host "Enter 1, 2 or 3"
     $trimmed = if ($null -ne $choice) { $choice.Trim() } else { "" }
     switch ($trimmed) {
@@ -186,13 +186,13 @@ if (-not $Action) {
         "2" { $Action = "Disable" }
         "3" { $Action = "Status" }
         default {
-            Write-Host "[ERROR] Invalid selection '$choice'. Please enter 1, 2, or 3." -ForegroundColor Red
+            Write-Output "[ERROR] Invalid selection '$choice'. Please enter 1, 2, or 3."
             exit 1
         }
     }
 }
 
-if ($Action -eq "Status") {
+if ($Action -eq "Status" -or $Action -eq "Check") {
     exit 0
 }
 
@@ -200,7 +200,7 @@ $target = if ($Action -eq "Enable") { [byte]0x20 } else { [byte]0x00 }
 [int]$writeErr = 0
 $ok = [UefiVarReBar]::WriteReBar($target, [ref]$writeErr)
 if (-not $ok) {
-    Write-Host "[ERROR] Failed to write ReBarState (Win32 error $writeErr)." -ForegroundColor Red
+    Write-Output "[ERROR] Failed to write ReBarState (Win32 error $writeErr)."
     exit 1
 }
 
@@ -208,16 +208,16 @@ if (-not $ok) {
 [int]$verErr = 0
 $vLen = [UefiVarReBar]::ReadReBar([ref]$verVal, [ref]$verErr)
 if ($vLen -eq 1 -and $verVal -eq $target) {
-    Write-Host ("[OK] ReBarState successfully set to 0x{0:X2} ({1})!" -f $verVal, (Format-ReBarStatus $verVal)) -ForegroundColor Green
+    Write-Output ("[OK] ReBarState successfully set to 0x{0:X2} ({1})!" -f $verVal, (Format-ReBarStatus $verVal))
     if ($Action -eq "Enable") {
-        Write-Host "     Reboot your PC and ensure BIOS is configured (2-reboot sequence if switching from Legacy CSM):" -ForegroundColor Cyan
-        Write-Host "     1. Advanced -> CSM Configuration -> Video = UEFI -> F10 & Reboot;" -ForegroundColor Cyan
-        Write-Host "     2. Advanced -> CSM Configuration -> CSM Support = Disabled (hides Video)" -ForegroundColor Cyan
-        Write-Host "        & Advanced -> PCI Subsystem Settings -> Above 4G Decoding = Enabled -> F10." -ForegroundColor Cyan
+        Write-Output "     Reboot your PC and ensure BIOS is configured (2-reboot sequence if switching from Legacy CSM):"
+        Write-Output "     1. Advanced -> CSM Configuration -> Video = UEFI -> F10 & Reboot;"
+        Write-Output "     2. Advanced -> CSM Configuration -> CSM Support = Disabled (hides Video)"
+        Write-Output "        & Advanced -> PCI Subsystem Settings -> Above 4G Decoding = Enabled -> F10."
     } else {
-        Write-Host "     Reboot your PC for the disabled ReBAR state to take effect." -ForegroundColor Cyan
+        Write-Output "     Reboot your PC for the disabled ReBAR state to take effect."
     }
 } else {
-    Write-Host ("[ERROR] Verification mismatch after write (len={0}, val=0x{1:X2}, Win32 error {2})." -f $vLen, $verVal, $verErr) -ForegroundColor Red
+    Write-Output ("[ERROR] Verification mismatch after write (len={0}, val=0x{1:X2}, Win32 error {2})." -f $vLen, $verVal, $verErr)
     exit 1
 }

@@ -1,3 +1,4 @@
 # Backups and logs created by flash.bat / fptw64 — personal, never commit
 backup_*.bin
+backup_*.bin.sha256
 *.log

@@ -1,11 +1,11 @@
 <div align="center">
 
-# Huananzhi X99-TF — Modded BIOS Pack v2.4.1
+# Huananzhi X99-TF — Modded BIOS Pack v2.4.2
 
 **Ready-to-flash firmware & tooling pack for HUANANZHI X99-TF (`GHX99015`, [Koshak1013](https://github.com/Koshak1013/HuananzhiX99_BIOS_mods) 2020-05-25 base)**
 
 <p>
-  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4.1_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4.1 Latest"></a>
+  <a href="https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest"><img src="https://img.shields.io/badge/Release-v2.4.2_Latest-10b981?style=for-the-badge&logo=github" alt="Release v2.4.2 Latest"></a>
   <a href="#project-status-feature-complete"><img src="https://img.shields.io/badge/Status-Feature_Complete-0ea5e9?style=for-the-badge" alt="Status Feature Complete"></a>
   <a href="docs/TECHNICAL.en.md"><img src="https://img.shields.io/badge/Audit-10%2F10_PASS-22c55e?style=for-the-badge" alt="Audit 10/10 PASS"></a>
   <a href="#verification--key-transparency"><img src="https://img.shields.io/badge/Secure_Boot-2011%2B2023_%E2%80%A2_0_PKfail-3b82f6?style=for-the-badge" alt="Secure Boot 2011+2023 0 PKfail"></a>
@@ -13,9 +13,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License"></a>
 </p>
 
-[🇷🇺 Русский](README.md) · **🇬🇧 English** · [⚙️ Technical Reference & Audit](docs/TECHNICAL.en.md) · [⬇️ Download ZIP (v2.4.1)](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest)
+[🇷🇺 Русский](README.md) · **🇬🇧 English** · [⚙️ Technical Reference & Audit](docs/TECHNICAL.en.md) · [⬇️ Download ZIP (v2.4.2)](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest)
 
-[Status](#project-status-feature-complete) · [What's New](#whats-new-in-v24--v241) · [Pack Contents](#whats-inside-the-pack) · [Choosing a Build](#choosing-a-build) · [Checklist](#pre-flash-checklist-mandatory-prerequisites) · [How to Flash](#how-to-flash) · [Post-Flash](#post-flash-steps) · [BIOS Tuning](#bios-tuning-guide) · [TPM 2.0](#tpm-20-module) · [Troubleshooting](#troubleshooting) · [Checksums & Keys](#verification--key-transparency)
+[Status](#project-status-feature-complete) · [What's New](#whats-new-in-v24--v241--v242) · [Pack Contents](#whats-inside-the-pack) · [Choosing a Build](#choosing-a-build) · [Checklist](#pre-flash-checklist-mandatory-prerequisites) · [How to Flash](#how-to-flash) · [Post-Flash](#post-flash-steps) · [BIOS Tuning](#bios-tuning-guide) · [TPM 2.0](#tpm-20-module) · [Troubleshooting](#troubleshooting) · [Checksums & Keys](#verification--key-transparency)
 
 </div>
 
@@ -30,8 +30,8 @@
 * **Guaranteed safe recovery:** clearing CMOS via `JCMOS` always restores the ultra-stable `01_Safe_Stock` baseline.
 
 > [!TIP]
-> **Download everything in one archive:** [Releases page](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`** *(30 files)*.
-> Looking for register offsets, binary patches, `Capstone`/`IFR` verification details, and full `v2.0–v2.4.1` changelog? See [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
+> **Download everything in one archive:** [Releases page](https://github.com/pavelcanton/huananzhi-x99-tf-bios-mod/releases/latest) → **`X99TF_GHX99015_BIOS_Pack_v2.4.2.zip`** *(30 files)*.
+> Looking for register offsets, binary patches, `Capstone`/`IFR` verification details, and full `v2.0–v2.4.2` changelog? See [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
 
 > [!CAUTION]
 > **For HUANANZHI X99-TF (`GHX99014` / `GHX99015`) ONLY!** Do not flash onto other X99 boards (`X99-TF-Q`, `MAX`, `SE`, `Gaming`, Machinist, Kllisre, Qiyida, etc.) — high risk of bricking requiring an external SPI programmer.
@@ -51,8 +51,13 @@
 
 ---
 
-## What's New in v2.4 / v2.4.1
+## What's New in v2.4 / v2.4.1 / v2.4.2
 
+* **Reliability & Compliance Patch `v2.4.2`** *(all 12 BIOS ROM binaries are byte-for-byte identical to `v2.4` and `v2.4.1` — no need to reflash)*:
+  * Hardened **`Verify_X99TF_Windows.ps1` / `.bat`**: fail-closed PostFlash checks (rejecting `HashMismatch`, disabled Secure Boot, `SetupMode=1`, `AuditMode=1`, multi-cert `PK`, or missing `dbx`), embedded PE PKCS#7 inspection for `Windows UEFI CA 2023` with pinned DER/SPKI SHA-256 hashes, full separation of image vs certificate revocations (`EFI_CERT_X509_SHA256/384/512`, `EFI_CERT_X509`), `PKfail` scanning strictly limited to trust stores (`PK`/`KEK`/`db`), OS-disk-preferred ESP lookup, and safe per-invocation positional/quoted CLI parsing in `.bat` (works in interactive `cmd.exe`, nested `call`, and quoted invocations).
+  * Hardened **`flash.bat`** (`WORK_DIR=%~dp0` anchor, `Global\X99TF_SPI_Flash_Lock` mutex, 16 MB CH341A backup header validation `0x0FF0A55A` + `_FVH`, pinned SHA-256 verification of `tools/`, `UEFI_OK` Legacy/MBR gate, locked BitLocker volume checks, and `[0]`/`/check /backup` fixes) and **`Enable_ReBAR_Windows.{bat,ps1}`** (`-Action Check`, `PSScriptAnalyzer 0/0/0`, unified 2-layer per-invocation parser without `!cmdcmdline!` extraction).
+  * Updated [`LICENSE`](LICENSE): enumerated all 5 original scripts in the MIT scope, added verbatim Microsoft `secureboot_objects` (`BSD-2-Clause-Patent`) and Intel Microcode License notices, and removed the stale AMI Secure Boot certificate reference.
+  * Fixed documentation inaccuracies (`docs/TECHNICAL.en.md`, `flash.bat /check /backup`) and updated `.gitignore` / `.gitattributes`.
 * **Tooling & Security Patch `v2.4.1`** *(all 12 BIOS ROM binaries are byte-for-byte identical to `v2.4` — no need to reflash if you are already running `v2.4`)*:
   * Added standalone read-only Windows verifier **`Verify_X99TF_Windows.bat`** (`.ps1`): `-Mode PreFlash` audits SMBIOS, HVCI/Blocklist, BitLocker, and UEFI/GPT; `-Mode PostFlash` validates live Secure Boot 2023 CAs, zero `PKfail`, TPM 2.0, CPU microcode `0x00`, and `ESP bootmgfw.efi` Authenticode/live-`dbx` non-revocation.
   * Hardened **`flash.bat`** with zero-flash **`[0]` / `/check`** diagnostic & dual 8+16 MB backup mode and stricter SMBIOS/BitLocker guards across all fixed drives.
@@ -68,7 +73,7 @@
 
 ## What's Inside the Pack
 
-The deterministic **`X99TF_GHX99015_BIOS_Pack_v2.4.1.zip`** archive contains exactly **30 files**:
+The deterministic **`X99TF_GHX99015_BIOS_Pack_v2.4.2.zip`** archive contains exactly **30 files**:
 
 | File / Folder | Purpose |
 | :--- | :--- |
@@ -128,7 +133,7 @@ Folder layout: **`<profile>/<mode>/`**, each containing two binaries:
 
 ## Pre-Flash Checklist (Mandatory Prerequisites)
 
-1. **Extract the entire ZIP archive to a local folder:** unpack `X99TF_GHX99015_BIOS_Pack_v2.4.1.zip` completely (never run `flash.bat` from inside an archive preview, and keep `SHA256SUMS.txt` next to it). For quick read-only pre-flight checks before flashing, run **`Verify_X99TF_Windows.bat -Mode PreFlash`** (or `flash.bat /check`).
+1. **Extract the entire ZIP archive to a local folder:** unpack `X99TF_GHX99015_BIOS_Pack_v2.4.2.zip` completely (never run `flash.bat` from inside an archive preview, and keep `SHA256SUMS.txt` next to it). For quick read-only pre-flight checks before flashing, run **`Verify_X99TF_Windows.bat -Mode PreFlash`** (or `flash.bat /check`; append **`/backup`** — `flash.bat /check /backup` — to also capture SPI backups from CLI).
 2. **Windows 11 (24H2 / 25H2 / 26H2):** temporarily disable **Windows Security → Device Security → Core Isolation → Memory Integrity (HVCI)** and **Microsoft Vulnerable Driver Blocklist (`VulnerableDriverBlocklist`)**, then reboot. Otherwise Windows blocks Intel FPT's driver (`idrvdll32e.DLL`).
 3. **BitLocker:** suspend BitLocker or save Recovery Keys for **all** encrypted fixed drives (`C:`, `D:`, etc.).
 4. **Before flashing `2_UEFI_SB` or `3_UEFI_SB_TPM`, verify your OS drive uses GPT** (and your GPU supports UEFI GOP). CSM is locked out while Secure Boot is enabled, so MBR drives **will not boot** — convert **before flashing** or pick `1_Legacy`.
@@ -153,7 +158,7 @@ Prefer not to convert? Choose **`1_Legacy`**.
 
 ### From Windows — `flash.bat` (Recommended)
 
-1. Complete the checklist above and run **`flash.bat`** as Administrator *(tip: pick option **`[0]`** or run **`flash.bat /check`** first for full read-only diagnostics and backups with **zero SPI writes**)*.
+1. Complete the checklist above and run **`flash.bat`** as Administrator *(tip: pick option **`[0]`** or run **`flash.bat /check /backup`** first for full read-only diagnostics and backups with **zero SPI writes**; `flash.bat /check` alone runs diagnostics without writing backup files)*.
 2. Select your profile (`1–2`) and boot mode (`1–3`).
 3. The script verifies the motherboard and BitLocker (both `ON` and `UNKNOWN` require typing `BITLOCKER_OK`), captures an **8 MB Windows-restorable backup** (`backup_bios_8MB_<timestamp>.bin`) validated for UEFI `_FVH` headers plus a full **16 MB CH341A dump** (`backup_full_16MB_<timestamp>.bin`, when supported), and saves `.sha256` checksums.
 4. **Copy both backups to a USB stick / cloud / another PC**, then type `YES`.
@@ -307,9 +312,9 @@ Test system: **Xeon E5-2696 v3 (`12C/24T`, `−65 / −45 mV`, Ring `3000 MHz`)*
 
 ## Verification & Key Transparency
 
-All **6 builds (12 BIOS binaries)** and the **30-file deterministic `v2.4.1` archive** pass a 10-stage independent offline verifier plus C++ **`UEFITool NE alpha 76`** inspection (**0** `PKfail` hits, **443** `dbx` revocations, 100% byte-exact ZIP parity). Full verifier captures, register maps, and audit methodology are in [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
+All **6 builds (12 BIOS binaries)** and the **30-file deterministic `v2.4.2` archive** pass a 10-stage independent offline verifier plus C++ **`UEFITool NE alpha 76`** inspection (**0** `PKfail` hits, **443** `dbx` revocations, 100% byte-exact ZIP parity). Full verifier captures, register maps, and audit methodology are in [`docs/TECHNICAL.en.md`](docs/TECHNICAL.en.md).
 
-![v2.4.1 Verification Scorecard](docs/v24_scorecard.png)
+![v2.4.2 Verification Scorecard](docs/v24_scorecard.png)
 
 * **SHA-256 checksums for all 12 images:** [`SHA256SUMS.txt`](SHA256SUMS.txt). Verify in PowerShell:
   ```powershell
@@ -326,5 +331,5 @@ All **6 builds (12 BIOS binaries)** and the **30-file deterministic `v2.4.1` arc
 Built and audited by **pavelcanton**. Scripts, documentation, and the bundled `ReBarDxe` driver ([`xCuri0/ReBarUEFI`](https://github.com/xCuri0/ReBarUEFI)) are **MIT**-licensed (see [`LICENSE`](LICENSE)). Firmware modules, Intel ME, microcodes, and Intel FPT (`tools/`) belong to their respective copyright holders. Provided as is; flash at your own risk.
 
 <div align="center">
-  <sub><a href="#huananzhi-x99-tf--modded-bios-pack-v241">↑ Back to Top</a> · <a href="docs/TECHNICAL.en.md">Technical Reference</a> · <a href="README.md">Русская версия</a></sub>
+  <sub><a href="#huananzhi-x99-tf--modded-bios-pack-v242">↑ Back to Top</a> · <a href="docs/TECHNICAL.en.md">Technical Reference</a> · <a href="README.md">Русская версия</a></sub>
 </div>

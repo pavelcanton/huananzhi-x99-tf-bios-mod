@@ -9,6 +9,7 @@ LICENSE text eol=lf
 
 # Binary assets (no line-ending conversion, no diff)
 *.bin binary
+*.png binary
 *.exe binary
 *.dll binary
 *.DLL binary

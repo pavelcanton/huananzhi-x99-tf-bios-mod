@@ -3,6 +3,14 @@
 setlocal EnableExtensions DisableDelayedExpansion
 set "ERRORLEVEL="
 
+rem ============================================================================
+rem Hardened per-invocation CLI argument parser (SEC-033 / UX-004):
+rem - NEVER parses arguments from !cmdcmdline! (eliminates first-match mis-dispatch).
+rem - Uses !cmdcmdline! ONLY to detect one-shot top-level `cmd /c` (for `exit 1` vs `exit /b 1`).
+rem - NEVER expands untrusted %1/%2/%3/%* into executable command lines.
+rem - Layer A: echo-on `for %%a in (4) do rem [n:%n]` into CSPRNG temp dir (zero RCE).
+rem - Layer B (/q fallback): verbatim `\\?\` SearchPathW + post-verified exact raw check.
+rem ============================================================================
 set "HAS_ARGS=0"
 set "REBAR_ACTION="
 set "ARG_BAD=0"
@@ -13,254 +21,11 @@ set "_NX0=%~nx0"
 set "_SNX0=%~snx0"
 set "_N0=%~n0"
 set "cmdcmdline="
+call :detect_oneshot
 
-setlocal EnableDelayedExpansion
-set "_CL=!cmdcmdline!"
-if not defined _CL (
-    endlocal
-    goto :parse_positional
-)
-
-rem Neutralize literal '?' into non-allowlisted '$' before mapping '"' -> '?'
-set "_M=!_CL:?=$!"
-set "_M=!_M:"=?!"
-
-:trim_cl_lead
-if defined _M if "!_M:~0,1!"==" " (
-    set "_M=!_M:~1!"
-    goto :trim_cl_lead
-)
-if not defined _M (
-    endlocal
-    goto :parse_positional
-)
-
-rem Strip cmd.exe executable token (quoted or unquoted)
-if "!_M:~0,1!"=="?" (
-    set "_M=!_M:~1!"
-    if "!_M:?=!"=="!_M!" (
-        endlocal
-        goto :parse_positional
-    )
-    set "_M=!_M:*?=!"
-) else (
-    if "!_M: =!"=="!_M!" (
-        endlocal
-        goto :parse_positional
-    )
-    set "_M=!_M:* =!"
-)
-
-rem Scan cmd.exe switches (supports /c, /r, /k and combined forms like /d/c, /s/c, /q/c, /d/k, /v:off/c)
-set "_RUN_MODE="
-set "_CMD="
-:scan_cmd_switches
-if not defined _M (
-    endlocal
-    goto :parse_positional
-)
-if "!_M:~0,1!"==" " (
-    set "_M=!_M:~1!"
-    goto :scan_cmd_switches
-)
-if not "!_M:~0,1!"=="/" (
-    endlocal
-    goto :parse_positional
-)
-if /I "!_M:~0,2!"=="/c" (
-    set "_RUN_MODE=C"
-    set "_CMD=!_M:~2!"
-    goto :cmd_switch_done
-)
-if /I "!_M:~0,2!"=="/r" (
-    set "_RUN_MODE=C"
-    set "_CMD=!_M:~2!"
-    goto :cmd_switch_done
-)
-if /I "!_M:~0,2!"=="/k" (
-    set "_RUN_MODE=K"
-    set "_CMD=!_M:~2!"
-    goto :cmd_switch_done
-)
-if /I "!_M:~0,3!"=="/e:" goto :skip_colon_switch
-if /I "!_M:~0,3!"=="/f:" goto :skip_colon_switch
-if /I "!_M:~0,3!"=="/v:" goto :skip_colon_switch
-if /I "!_M:~0,3!"=="/t:" goto :skip_colon_switch
-set "_M=!_M:~2!"
-goto :scan_cmd_switches
-
-:skip_colon_switch
-set "_M=!_M:~3!"
-:skip_colon_val
-if not defined _M goto :scan_cmd_switches
-if "!_M:~0,1!"==" " goto :scan_cmd_switches
-if "!_M:~0,1!"=="/" goto :scan_cmd_switches
-set "_M=!_M:~1!"
-goto :skip_colon_val
-
-:cmd_switch_done
-:trim_cmd_lead
-if defined _CMD if "!_CMD:~0,1!"==" " (
-    set "_CMD=!_CMD:~1!"
-    goto :trim_cmd_lead
-)
-:trim_cmd_tail
-if defined _CMD if "!_CMD:~-1!"==" " (
-    set "_CMD=!_CMD:~0,-1!"
-    goto :trim_cmd_tail
-)
-if not defined _CMD (
-    endlocal
-    goto :parse_positional
-)
-
-set "_OS=0"
-if /I "!_RUN_MODE!"=="C" set "_OS=1"
-
-rem Apply cmd.exe /c /k outer-quote stripping rule
-if "!_CMD:~0,1!"=="?" if "!_CMD:~-1!"=="?" (
-    set "_INNER=!_CMD:~1,-1!"
-    if not defined _INNER (
-        endlocal
-        goto :parse_positional
-    )
-    if "!_INNER:?=!"=="!_INNER!" (
-        call :check_this_script _INNER _MATCH
-        if "!_MATCH!"=="1" (
-            for %%V in ("!_OS!") do endlocal & set "HAS_ARGS=0" & set "REBAR_ACTION=" & set "ARG_BAD=0" & set "IN_ONE_SHOT=%%~V"
-            goto :args_checked
-        )
-        set "_CMD=!_INNER!"
-    ) else (
-        set "_CMD=!_INNER!"
-    )
-)
-
-rem Scan segments (handling chained commands like: cd /d <dir> && Enable_ReBAR_Windows.bat -Action Status)
-:scan_segment
-:trim_seg_lead
-if defined _CMD if "!_CMD:~0,1!"==" " (
-    set "_CMD=!_CMD:~1!"
-    goto :trim_seg_lead
-)
-if not defined _CMD (
-    endlocal
-    goto :parse_positional
-)
-
-set "_CAND="
-set "_REST="
-if "!_CMD:~0,1!"=="?" (
-    set "_T=!_CMD:~1!"
-    if "!_T:?=!"=="!_T!" (
-        call :check_this_script _T _MATCH
-        if "!_MATCH!"=="1" (
-            endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=" & set "ARG_BAD=1" & set "IN_ONE_SHOT=1"
-            goto :args_checked
-        )
-        endlocal
-        goto :parse_positional
-    )
-    call :split_at_qmark _T _CAND _REST
-) else (
-    call :split_unquoted_tok0 _CMD _CAND _REST
-)
-
-if /I "!_CAND!"=="call" if defined _REST (
-    set "_CMD=!_REST!"
-    goto :scan_segment
-)
-
-call :check_this_script _CAND _MATCH
-if "!_MATCH!"=="1" goto :found_this_script
-
-if "!_CMD:&=!"=="!_CMD!" if "!_CMD:|=!"=="!_CMD!" (
-    endlocal
-    goto :parse_positional
-)
-call :advance_next_segment _CMD _HAS_NEXT
-if "!_HAS_NEXT!"=="1" goto :scan_segment
-endlocal
-goto :parse_positional
-
-:found_this_script
-set "_ARGS="
-set "_ODD_Q=0"
-if defined _REST (
-    set "_NEED_SCAN=0"
-    if not "!_REST:?=!"=="!_REST!" set "_NEED_SCAN=1"
-    if not "!_REST:&=!"=="!_REST!" set "_NEED_SCAN=1"
-    if not "!_REST:|=!"=="!_REST!" set "_NEED_SCAN=1"
-    if not "!_REST:>=!"=="!_REST!" set "_NEED_SCAN=1"
-    if not "!_REST:<=!"=="!_REST!" set "_NEED_SCAN=1"
-    if "!_NEED_SCAN!"=="0" (
-        set "_ARGS=!_REST!"
-    ) else (
-        call :scan_rest_args _REST _ARGS _ODD_Q
-    )
-)
-if "!_ODD_Q!"=="1" (
-    endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=" & set "ARG_BAD=1" & set "IN_ONE_SHOT=1"
-    goto :args_checked
-)
-
-set "_S=!_ARGS!"
-:trim_lead_space
-if defined _S if "!_S:~0,1!"==" " (
-    set "_S=!_S:~1!"
-    goto :trim_lead_space
-)
-:trim_tail_space
-if defined _S if "!_S:~-1!"==" " (
-    set "_S=!_S:~0,-1!"
-    goto :trim_tail_space
-)
-if not defined _S (
-    for %%V in ("!_OS!") do endlocal & set "HAS_ARGS=0" & set "REBAR_ACTION=" & set "ARG_BAD=0" & set "IN_ONE_SHOT=%%~V"
-    goto :args_checked
-)
-:collapse_spaces
-set "_PREV=!_S!"
-set "_S=!_S:  = !"
-if not "!_S!"=="!_PREV!" goto :collapse_spaces
-
-if not "!_S:'=!"=="!_S!" (
-    for %%V in ("!_OS!") do endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=" & set "ARG_BAD=1" & set "IN_ONE_SHOT=%%~V"
-    goto :args_checked
-)
-set "_Q=!_S:?='!"
-
-set "_MATCH_ACT="
-for %%P in (Enable:Enable Disable:Disable Status:Status Check:Status) do (
-    for /f "tokens=1,2 delims=:" %%A in ("%%P") do (
-        if /I "!_Q!"=="-Action %%A" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="-Action '%%A'" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="'-Action' %%A" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="'-Action' '%%A'" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="-Action:%%A" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="'-Action:%%A'" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="-Action:'%%A'" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="%%A" set "_MATCH_ACT=%%B"
-        if /I "!_Q!"=="'%%A'" set "_MATCH_ACT=%%B"
-    )
-)
-if defined _MATCH_ACT (
-    for /f "tokens=1,2 delims=:" %%U in ("!_MATCH_ACT!:!_OS!") do endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=%%U" & set "ARG_BAD=0" & set "IN_ONE_SHOT=%%V"
-    goto :args_checked
-)
-for %%V in ("!_OS!") do endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=" & set "ARG_BAD=1" & set "IN_ONE_SHOT=%%~V"
-goto :args_checked
-
-rem ============================================================================
-rem Safe positional fallback for interactive cmd.exe and nested batch 'call'
-rem NEVER expands raw %1/%2/%3/%~1/%~2/%* into any command; uses SearchPath on a
-rem 128-bit CSPRNG ephemeral sentinel directory so metachars can never execute.
-rem ============================================================================
-:parse_positional
 set "_D1=%~d1X"
 set "_D2=%~d2X"
 set "_D3=%~d3X"
-
 setlocal EnableDelayedExpansion
 if "!_D1!"=="X" (
     endlocal
@@ -270,14 +35,11 @@ endlocal
 goto :pos_has_arg1
 
 :pos_check_empty1
-rem Guarded by %~d1=="": raw %1 is mathematically guaranteed to be empty, ", or "" (zero metachars possible)
 set _Q1=%1X
 setlocal EnableDelayedExpansion
-if "!_Q1!"=="X" (
-    if "!_D2!"=="X" if "!_D3!"=="X" (
-        endlocal & set "HAS_ARGS=0" & set "REBAR_ACTION=" & set "ARG_BAD=0" & set "IN_ONE_SHOT=0"
-        goto :args_checked
-    )
+if "!_Q1!"=="X" if "!_D2!"=="X" if "!_D3!"=="X" (
+    endlocal & set "HAS_ARGS=0" & set "REBAR_ACTION=" & set "ARG_BAD=0"
+    goto :args_checked
 )
 endlocal
 goto :pos_bad
@@ -304,62 +66,191 @@ if "!_D2!"=="X" (
     goto :pos_check_empty2
 )
 endlocal
-goto :pos_create_sentinels
+goto :pos_validate
 
 :pos_check_empty2
 set _Q2=%2X
 setlocal EnableDelayedExpansion
 if "!_Q2!"=="X" (
     endlocal & set "_HAS2=0"
-    goto :pos_create_sentinels
+    goto :pos_validate
 )
 endlocal
 goto :pos_bad
 
-:pos_create_sentinels
+:pos_validate
 set "_SDIR="
 for /f "usebackq delims=" %%D in (`call "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -InputFormat None -Command "try { $b=New-Object byte[] 16; $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); try { $rng.GetBytes($b) } finally { $rng.Dispose() }; $hex=([BitConverter]::ToString($b).Replace('-','').ToLowerInvariant()); $d=[IO.Path]::Combine([IO.Path]::GetTempPath(),'x99rebar_' + $hex); if([IO.Directory]::Exists($d) -or [IO.File]::Exists($d)){throw 'exists'}; [void][IO.Directory]::CreateDirectory($d); if(([IO.File]::GetAttributes($d) -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw 'reparse'}; foreach($n in @('-Action','Enable','Disable','Status','Check')){ $fs=[IO.File]::Open([IO.Path]::Combine($d,$n),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None); $fs.Dispose() }; try { $af=[IO.Path]::Combine($d,'-Action'); foreach($a in @('Enable','Disable','Status','Check')){ Set-Content -LiteralPath $af -Stream $a -Value '' -NoNewline -ErrorAction Stop } } catch {}; $d } catch {}" 2^>nul`) do set "_SDIR=%%D"
 if not defined _SDIR goto :pos_bad
 
-set "_M1=%~$_SDIR:1"
-set "_M2=%~$_SDIR:2"
+rem Layer A: exact raw positional capture via non-parenthesized `for ... do rem [n:%n]`
+set "prompt=X"
+(
+    @echo on
+    for %%a in (4) do rem [P]
+    for %%a in (4) do rem [1:%1]
+    for %%a in (4) do rem [2:%2]
+    for %%a in (4) do rem [3:%3]
+) >"%_SDIR%\a.txt"
+@echo off
+set "_L1="
+set "_L2="
+set "_L3="
+set "_L4="
+set "_L5="
+for /f "usebackq delims=" %%L in ("%_SDIR%\a.txt") do (
+    if not defined _L1 (
+        set "_L1=%%L"
+    ) else if not defined _L2 (
+        set "_L2=%%L"
+    ) else if not defined _L3 (
+        set "_L3=%%L"
+    ) else if not defined _L4 (
+        set "_L4=%%L"
+    ) else (
+        set "_L5=EXTRA"
+    )
+)
+
+setlocal EnableDelayedExpansion
+if "!_L1!"=="Xrem [P] " goto :layer_a_check
+if "!_L1!"=="Xrem [P]" goto :layer_a_check
+endlocal
+goto :layer_b_searchpath
+
+:layer_a_check
+set "_ACT="
+if defined _L5 goto :layer_a_fail
+if not "!_L4!"=="Xrem [3:] " if not "!_L4!"=="Xrem [3:]" goto :layer_a_fail
+if not "!_L2:?=$!"=="!_L2!" goto :layer_a_fail
+if not "!_L3:?=$!"=="!_L3!" goto :layer_a_fail
+set "_T1=!_L2:"=?!"
+set "_T2=!_L3:"=?!"
+if "!_T1:~-1!"==" " set "_T1=!_T1:~0,-1!"
+if "!_T2:~-1!"==" " set "_T2=!_T2:~0,-1!"
+if "!_T2!"=="Xrem [2:]" (
+    for %%P in (Enable:Enable Disable:Disable Status:Status Check:Status) do (
+        for /f "tokens=1,2 delims=:" %%A in ("%%P") do (
+            if /I "!_T1!"=="Xrem [1:%%A]" set "_ACT=%%B"
+            if /I "!_T1!"=="Xrem [1:?%%A?]" set "_ACT=%%B"
+            if /I "!_T1!"=="Xrem [1:-Action:%%A]" set "_ACT=%%B"
+            if /I "!_T1!"=="Xrem [1:?-Action:%%A?]" set "_ACT=%%B"
+            if /I "!_T1!"=="Xrem [1:-Action:?%%A?]" set "_ACT=%%B"
+        )
+    )
+) else (
+    set "_IS_FLAG=0"
+    if /I "!_T1!"=="Xrem [1:-Action]" set "_IS_FLAG=1"
+    if /I "!_T1!"=="Xrem [1:?-Action?]" set "_IS_FLAG=1"
+    if "!_IS_FLAG!"=="1" (
+        for %%P in (Enable:Enable Disable:Disable Status:Status Check:Status) do (
+            for /f "tokens=1,2 delims=:" %%A in ("%%P") do (
+                if /I "!_T2!"=="Xrem [2:%%A]" set "_ACT=%%B"
+                if /I "!_T2!"=="Xrem [2:?%%A?]" set "_ACT=%%B"
+            )
+        )
+    )
+)
+if defined _ACT (
+    for %%V in ("!_ACT!") do endlocal & rd /s /q "%_SDIR%" >nul 2>&1 & set "HAS_ARGS=1" & set "REBAR_ACTION=%%~V" & set "ARG_BAD=0"
+    goto :args_checked
+)
+:layer_a_fail
+endlocal
+rd /s /q "%_SDIR%" >nul 2>&1
+goto :pos_bad
+
+:layer_b_searchpath
+rem Layer B (cmd.exe /q fallback): verbatim `\\?\` SearchPathW blocks `..`, trailing `.`, and ADS spoofing.
+set "_VS=\\?\%_SDIR%"
+set "_M1=%~$_VS:1"
+set "_M2=%~$_VS:2"
 rd /s /q "%_SDIR%" >nul 2>&1
 
 setlocal EnableDelayedExpansion
+set "_CAND_TOK1="
+set "_CAND_ACT="
 if "!_HAS2!"=="0" (
     for %%P in (Enable:Enable Disable:Disable Status:Status Check:Status -Action/Enable:Enable -Action/Disable:Disable -Action/Status:Status -Action/Check:Status) do (
         for /f "tokens=1,2 delims=:" %%A in ("%%P") do (
             set "_TOK=%%A"
             set "_TOK=!_TOK:/=:!"
-            if /I "!_M1!"=="!_SDIR!\!_TOK!" (
-                endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=%%B" & set "ARG_BAD=0" & set "IN_ONE_SHOT=0"
-                goto :args_checked
+            if /I "!_M1!"=="!_VS!\!_TOK!" (
+                set "_CAND_TOK1=!_TOK!"
+                set "_CAND_ACT=%%B"
             )
         )
     )
+    if not defined _CAND_ACT (
+        endlocal
+        goto :pos_bad
+    )
+    for /f "tokens=1,2 delims=|" %%U in ("!_CAND_TOK1!|!_CAND_ACT!") do endlocal & set "_EXP1=%%U" & set "_EXP_ACT=%%V"
+    rem Safe: verbatim `\\?\` SearchPathW already proved %1 has zero metachars/slashes/dots/extra-ADS
+    set _R1=%1X
+    setlocal EnableDelayedExpansion
+    if not "!_R1:?=$!"=="!_R1!" (
+        endlocal
+        goto :pos_bad
+    )
+    set "_R1Q=!_R1:"=?!"
+    set "_OK1=0"
+    if /I "!_R1Q!"=="!_EXP1!X" set "_OK1=1"
+    if /I "!_R1Q!"=="?!_EXP1!?X" set "_OK1=1"
+    if "!_OK1!"=="1" (
+        for %%V in ("!_EXP_ACT!") do endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=%%~V" & set "ARG_BAD=0"
+        goto :args_checked
+    )
     endlocal
     goto :pos_bad
 )
-if /I not "!_M1!"=="!_SDIR!\-Action" (
+if /I not "!_M1!"=="!_VS!\-Action" (
     endlocal
     goto :pos_bad
 )
+set "_CAND_TOK2="
 for %%P in (Enable:Enable Disable:Disable Status:Status Check:Status) do (
     for /f "tokens=1,2 delims=:" %%A in ("%%P") do (
-        if /I "!_M2!"=="!_SDIR!\%%A" (
-            endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=%%B" & set "ARG_BAD=0" & set "IN_ONE_SHOT=0"
-            goto :args_checked
+        if /I "!_M2!"=="!_VS!\%%A" (
+            set "_CAND_TOK2=%%A"
+            set "_CAND_ACT=%%B"
         )
     )
 )
+if not defined _CAND_ACT (
+    endlocal
+    goto :pos_bad
+)
+for /f "tokens=1,2 delims=|" %%U in ("!_CAND_TOK2!|!_CAND_ACT!") do endlocal & set "_EXP2=%%U" & set "_EXP_ACT=%%V"
+set _R1=%1X
+set _R2=%2X
+setlocal EnableDelayedExpansion
+if not "!_R1:?=$!"=="!_R1!" (
+    endlocal
+    goto :pos_bad
+)
+if not "!_R2:?=$!"=="!_R2!" (
+    endlocal
+    goto :pos_bad
+)
+set "_R1Q=!_R1:"=?!"
+set "_R2Q=!_R2:"=?!"
+set "_OK1=0"
+set "_OK2=0"
+if /I "!_R1Q!"=="-ActionX" set "_OK1=1"
+if /I "!_R1Q!"=="?-Action?X" set "_OK1=1"
+if /I "!_R2Q!"=="!_EXP2!X" set "_OK2=1"
+if /I "!_R2Q!"=="?!_EXP2!?X" set "_OK2=1"
+if "!_OK1!"=="1" if "!_OK2!"=="1" (
+    for %%V in ("!_EXP_ACT!") do endlocal & set "HAS_ARGS=1" & set "REBAR_ACTION=%%~V" & set "ARG_BAD=0"
+    goto :args_checked
+)
 endlocal
-goto :pos_bad
 
 :pos_bad
 set "HAS_ARGS=1"
 set "REBAR_ACTION="
 set "ARG_BAD=1"
-set "IN_ONE_SHOT=0"
 
 :args_checked
 if "%ARG_BAD%"=="1" (
@@ -402,43 +293,145 @@ if "%HAS_ARGS%"=="0" pause
 exit /b %PS_ERR%
 
 rem ============================================================================
-rem Internal delayed-expansion helpers (only called with hardcoded variable names)
+rem Helper: detect top-level one-shot `cmd /c` targeting THIS script (exit 1 vs exit /b 1)
+rem NEVER extracts or dispatches CLI arguments from !cmdcmdline!.
 rem ============================================================================
-:check_this_script
-set "%~2=0"
-set "_CTS=!%~1!"
-if not defined _CTS exit /b 0
-set "_C_BS=!_CTS:/=\!"
-:norm_cts_bs
-set "_C_PREV=!_C_BS!"
-set "_C_BS=!_C_BS:\\=\!"
-set "_C_BS=!_C_BS:\.\=\!"
-if not "!_C_BS!"=="!_C_PREV!" goto :norm_cts_bs
-if /I "!_C_BS!"=="!_F0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!"=="!_SF0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!.bat"=="!_F0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!.bat"=="!_SF0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!"=="!_NX0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!"=="!_SNX0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!"=="!_N0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!"==".\!_NX0!" (set "%~2=1" & exit /b 0)
-if /I "!_C_BS!"==".\!_N0!" (set "%~2=1" & exit /b 0)
-if "!_C_BS:\=!"=="!_C_BS!" exit /b 0
-if not "!_C_BS::=!"=="!_C_BS!" (
-    if /I not "!_C_BS:~0,2!"=="!_F0:~0,2!" exit /b 0
+:detect_oneshot
+setlocal EnableDelayedExpansion
+set "_CL=!cmdcmdline!"
+if not defined _CL (
+    endlocal
+    exit /b 0
 )
-set "_TAIL=!_C_BS!"
-:strip_tail_bs
-if not "!_TAIL:\=!"=="!_TAIL!" (
-    set "_TAIL=!_TAIL:*\=!"
-    goto :strip_tail_bs
+set "_M=!_CL:?=$!"
+set "_M=!_M:"=?!"
+:dos_tr1
+if defined _M if "!_M:~0,1!"==" " (
+    set "_M=!_M:~1!"
+    goto :dos_tr1
 )
-if /I "!_TAIL!"=="!_NX0!" (set "%~2=1" & exit /b 0)
-if /I "!_TAIL!"=="!_SNX0!" (set "%~2=1" & exit /b 0)
-if /I "!_TAIL!"=="!_N0!" (set "%~2=1" & exit /b 0)
+if not defined _M (
+    endlocal
+    exit /b 0
+)
+if "!_M:~0,1!"=="?" (
+    set "_M=!_M:~1!"
+    if "!_M:?=!"=="!_M!" (
+        endlocal
+        exit /b 0
+    )
+    set "_M=!_M:*?=!"
+) else (
+    if "!_M: =!"=="!_M!" (
+        endlocal
+        exit /b 0
+    )
+    set "_M=!_M:* =!"
+)
+set "_CMD="
+:dos_sw
+if not defined _M (
+    endlocal
+    exit /b 0
+)
+if "!_M:~0,1!"==" " (
+    set "_M=!_M:~1!"
+    goto :dos_sw
+)
+if not "!_M:~0,1!"=="/" (
+    endlocal
+    exit /b 0
+)
+if /I "!_M:~0,2!"=="/c" (
+    set "_CMD=!_M:~2!"
+    goto :dos_cmd
+)
+if /I "!_M:~0,2!"=="/r" (
+    set "_CMD=!_M:~2!"
+    goto :dos_cmd
+)
+if /I "!_M:~0,2!"=="/k" (
+    endlocal
+    exit /b 0
+)
+if /I "!_M:~0,3!"=="/e:" goto :dos_col
+if /I "!_M:~0,3!"=="/f:" goto :dos_col
+if /I "!_M:~0,3!"=="/v:" goto :dos_col
+if /I "!_M:~0,3!"=="/t:" goto :dos_col
+set "_M=!_M:~2!"
+goto :dos_sw
+
+:dos_col
+set "_M=!_M:~3!"
+:dos_col_v
+if not defined _M goto :dos_sw
+if "!_M:~0,1!"==" " goto :dos_sw
+if "!_M:~0,1!"=="/" goto :dos_sw
+set "_M=!_M:~1!"
+goto :dos_col_v
+
+:dos_cmd
+if not defined _CMD (
+    endlocal
+    exit /b 0
+)
+if "!_CMD:~0,1!"==" " (
+    set "_CMD=!_CMD:~1!"
+    goto :dos_cmd
+)
+if "!_CMD:~0,1!"=="?" set "_CMD=!_CMD:~1!"
+:dos_cmd2
+if defined _CMD if "!_CMD:~0,1!"==" " (
+    set "_CMD=!_CMD:~1!"
+    goto :dos_cmd2
+)
+if not defined _CMD (
+    endlocal
+    exit /b 0
+)
+set "_TOK="
+if "!_CMD:~0,1!"=="?" (
+    set "_T=!_CMD:~1!"
+    if not "!_T:?=!"=="!_T!" (
+        set "_R=!_T:*?=!"
+        call :dos_strlen _T _TL
+        call :dos_strlen _R _RL
+        set /a "_CLEN=_TL - _RL - 1"
+        if !_CLEN! GTR 0 for %%L in (!_CLEN!) do set "_TOK=!_T:~0,%%L!"
+    ) else (
+        set "_TOK=!_T!"
+    )
+) else (
+    call :dos_tok0 _CMD _TOK
+)
+if not defined _TOK (
+    endlocal
+    exit /b 0
+)
+set "_C=!_TOK:/=\!"
+:dos_norm
+set "_P=!_C!"
+set "_C=!_C:\\=\!"
+set "_C=!_C:\.\=\!"
+if not "!_C!"=="!_P!" goto :dos_norm
+set "_IS_SELF=0"
+if /I "!_C!"=="!_F0!" set "_IS_SELF=1"
+if /I "!_C!"=="!_SF0!" set "_IS_SELF=1"
+if /I "!_C!.bat"=="!_F0!" set "_IS_SELF=1"
+if /I "!_C!.bat"=="!_SF0!" set "_IS_SELF=1"
+if /I "!_C!"=="!_NX0!" set "_IS_SELF=1"
+if /I "!_C!"=="!_SNX0!" set "_IS_SELF=1"
+if /I "!_C!"=="!_N0!" set "_IS_SELF=1"
+if /I "!_C!"==".\!_NX0!" set "_IS_SELF=1"
+if /I "!_C!"==".\!_N0!" set "_IS_SELF=1"
+if "!_IS_SELF!"=="1" (
+    endlocal & set "IN_ONE_SHOT=1"
+    exit /b 0
+)
+endlocal
 exit /b 0
 
-:strlen
+:dos_strlen
 set "_SL=!%~1!"
 if not defined _SL (set "%~2=0" & exit /b 0)
 set "_LEN=1"
@@ -451,148 +444,23 @@ for %%P in (4096 2048 1024 512 256 128 64 32 16 8 4 2 1) do (
 set "%~2=!_LEN!"
 exit /b 0
 
-:split_at_qmark
-set "_SQ=!%~1!"
-set "%~2="
-set "%~3="
-if not defined _SQ exit /b 0
-if "!_SQ:~0,1!"=="?" (
-    set "%~3=!_SQ:~1!"
-    exit /b 0
-)
-set "_SQR=!_SQ:*?=!"
-set "%~3=!_SQR!"
-if not defined _SQR (
-    set "%~2=!_SQ:~0,-1!"
-    exit /b 0
-)
-call :strlen _SQ _SQLEN
-call :strlen _SQR _SQRLEN
-set /a "_SQCLEN=_SQLEN - _SQRLEN - 1"
-for %%L in (!_SQCLEN!) do set "%~2=!_SQ:~0,%%L!"
-exit /b 0
-
-:split_unquoted_tok0
+:dos_tok0
 set "_SU=!%~1!"
 set "%~2="
-set "%~3="
-if not defined _SU exit /b 0
-if "!_SU:&=!"=="!_SU!" if "!_SU:|=!"=="!_SU!" if "!_SU:?=!"=="!_SU!" if "!_SU:>=!"=="!_SU!" if "!_SU:<=!"=="!_SU!" (
-    if "!_SU: =!"=="!_SU!" (
-        set "%~2=!_SU!"
-        exit /b 0
-    )
-    set "_SUR=!_SU:* =!"
-    set "%~3=!_SUR!"
-    call :strlen _SU _SULEN
-    call :strlen _SUR _SURLEN
-    set /a "_SUCLEN=_SULEN - _SURLEN - 1"
-    for %%L in (!_SUCLEN!) do set "%~2=!_SU:~0,%%L!"
-    exit /b 0
-)
 set "_SUN=0"
 set "_SUS=!_SU!"
-:su_loop
-if not defined _SUS goto :su_done
-set "_SUCH=!_SUS:~0,1!"
-if "!_SUCH!"==" " goto :su_done
-if "!_SUCH!"=="&" goto :su_done
-if "!_SUCH!"=="|" goto :su_done
-if "!_SUCH!"==">" goto :su_done
-if "!_SUCH!"=="<" goto :su_done
-if "!_SUCH!"=="?" goto :su_done
+:dos_t0_loop
+if not defined _SUS goto :dos_t0_done
+set "_CH=!_SUS:~0,1!"
+if "!_CH!"==" " goto :dos_t0_done
+if "!_CH!"=="&" goto :dos_t0_done
+if "!_CH!"=="|" goto :dos_t0_done
+if "!_CH!"==">" goto :dos_t0_done
+if "!_CH!"=="<" goto :dos_t0_done
+if "!_CH!"=="?" goto :dos_t0_done
 set /a "_SUN+=1"
 set "_SUS=!_SUS:~1!"
-goto :su_loop
-:su_done
+goto :dos_t0_loop
+:dos_t0_done
 if !_SUN! GTR 0 for %%L in (!_SUN!) do set "%~2=!_SU:~0,%%L!"
-for %%L in (!_SUN!) do set "%~3=!_SU:~%%L!"
-exit /b 0
-
-:advance_next_segment
-set "_AN=!%~1!"
-set "%~2=0"
-set "_ANQ=0"
-:an_loop
-if not defined _AN exit /b 0
-set "_ANCH=!_AN:~0,1!"
-if "!_ANCH!"=="?" (
-    if "!_ANQ!"=="0" (set "_ANQ=1") else (set "_ANQ=0")
-    set "_AN=!_AN:~1!"
-    goto :an_loop
-)
-if "!_ANQ!"=="0" (
-    if "!_ANCH!"=="&" (
-        set "_AN=!_AN:~1!"
-        if defined _AN if "!_AN:~0,1!"=="&" set "_AN=!_AN:~1!"
-        set "%~1=!_AN!"
-        set "%~2=1"
-        exit /b 0
-    )
-    if "!_ANCH!"=="|" (
-        set "_AN=!_AN:~1!"
-        if defined _AN if "!_AN:~0,1!"=="|" set "_AN=!_AN:~1!"
-        set "%~1=!_AN!"
-        set "%~2=1"
-        exit /b 0
-    )
-)
-set "_AN=!_AN:~1!"
-goto :an_loop
-
-:scan_rest_args
-set "_SR=!%~1!"
-set "%~2="
-set "%~3=0"
-set "_SRQ=0"
-set "_SR_ESC=0"
-set "_SR_PREV= "
-set "_SRN=0"
-set "_SRS=!_SR!"
-:sr_loop
-if not defined _SRS goto :sr_done
-set "_SRCH=!_SRS:~0,1!"
-if "!_SR_ESC!"=="1" (
-    set "_SR_ESC=0"
-    set "_SR_PREV=!_SRCH!"
-    set /a "_SRN+=1"
-    set "_SRS=!_SRS:~1!"
-    goto :sr_loop
-)
-if "!_SRCH!"=="?" (
-    if "!_SRQ!"=="0" (set "_SRQ=1") else (set "_SRQ=0")
-    set "_SR_PREV=?"
-    set /a "_SRN+=1"
-    set "_SRS=!_SRS:~1!"
-    goto :sr_loop
-)
-if "!_SRQ!"=="0" (
-    if "!_SRCH!"=="^" (
-        set "_SR_ESC=1"
-        set "_SR_PREV=^"
-        set /a "_SRN+=1"
-        set "_SRS=!_SRS:~1!"
-        goto :sr_loop
-    )
-    if "!_SRCH!"=="&" goto :sr_done
-    if "!_SRCH!"=="|" goto :sr_done
-    if "!_SRCH!"==">" goto :sr_done
-    if "!_SRCH!"=="<" goto :sr_done
-    if "!_SR_PREV!"==" " (
-        set "_SRNXT=!_SRS:~1,1!"
-        if "!_SRNXT!"==">" (
-            for %%D in (0 1 2 3 4 5 6 7 8 9) do if "!_SRCH!"=="%%D" goto :sr_done
-        )
-        if "!_SRNXT!"=="<" (
-            for %%D in (0 1 2 3 4 5 6 7 8 9) do if "!_SRCH!"=="%%D" goto :sr_done
-        )
-    )
-)
-set "_SR_PREV=!_SRCH!"
-set /a "_SRN+=1"
-set "_SRS=!_SRS:~1!"
-goto :sr_loop
-:sr_done
-set "%~3=!_SRQ!"
-if !_SRN! GTR 0 for %%L in (!_SRN!) do set "%~2=!_SR:~0,%%L!"
 exit /b 0
